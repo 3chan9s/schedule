@@ -42,7 +42,7 @@ header h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.03em;display:f
 .c{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:1px 1px 3px;text-align:left;display:flex;flex-direction:column;gap:1px;overflow:hidden;align-items:stretch;min-height:0}
 .c:nth-child(7n){border-right:0}
 .c.out{background:var(--dim)}.c.out .n{opacity:.45}
-.c.sel{box-shadow:inset 0 0 0 3px var(--theme)}
+.c{position:relative}.c.sel::after{content:"";position:absolute;inset:0;border:3px solid var(--theme);pointer-events:none;z-index:2}
 .n{font-size:calc(var(--fs,10px) + 2px);line-height:1.35;padding:0 4px;margin:1px 0 1px 1px;font-weight:500;align-self:flex-start;border-radius:8px;min-width:18px;text-align:center}
 .d0 .n,.hol .n{color:var(--sun)}.d6 .n{color:var(--sat)}
 .td .n{background:var(--theme);color:#fff!important}
@@ -65,10 +65,13 @@ header h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.03em;display:f
 .sheet{visibility:hidden}.sheet.on{transform:none;visibility:visible}
 .sh{background:var(--theme);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:2px 4px 2px 14px;font-size:15px;font-weight:600}
 .items{overflow-y:auto;flex:1}
-.it{display:grid;grid-template-columns:14px 44px 1fr;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);min-height:48px}
+.swr{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.swd{position:absolute;top:0;right:0;bottom:0;width:84px;background:#ff3b30;color:#fff;font-size:15px;font-weight:600}
+.it{position:relative;z-index:1;background:var(--paper);display:grid;grid-template-columns:12px 40px 1fr;align-items:center;gap:8px;width:100%;text-align:left;padding:5px 14px;min-height:40px;touch-action:pan-y;transition:transform .2s}
+.it.dragging{transition:none}
 .dot{width:12px;height:12px;border-radius:50%}
 .it .t{font-size:11px;color:var(--mute);line-height:1.25;white-space:nowrap}
-.it .ti{font-size:15px;overflow-wrap:anywhere}
+.it .ti{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
 .add2{color:var(--theme);font-weight:600;font-size:13px;padding:12px 14px;text-align:left;width:100%}
 .dock{display:flex;align-items:center;gap:8px;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);border-top:1px solid var(--line);background:var(--bg);z-index:6}
 .seg{flex:1;display:grid;grid-template-columns:repeat(3,1fr);background:var(--dim);border-radius:12px;padding:3px}
@@ -340,7 +343,7 @@ function render(){
   v.innerHTML=`<div class="list">${h}</div>`}
  if(open)renderSheet()}
 function renderSheet(){const d=pd(sel);$('#shT').textContent=`${d.getMonth()+1}月${pad(d.getDate())}日（${WD[d.getDay()]}）${hol[sel]?' '+hol[sel]:''}`;
- $('#items').innerHTML=dayEv(sel).map(e=>`<button class="it" data-e="${esc(e.id)}"><span class="dot" style="background:${esc(lab(e.cal).color)}"></span><span class="t">${e.allDay?'終日':esc(e.start)+'<br>'+esc(e.end)}</span><span class="ti">${esc(e.title)}</span></button>`).join('')+`<button class="add2" data-add="${sel}">＋ この日に予定を追加</button>`}
+ $('#items').innerHTML=dayEv(sel).map(e=>`<div class="swr"><button class="swd" data-xe="${esc(e.id)}">削除</button><button class="it" data-e="${esc(e.id)}"><span class="dot" style="background:${esc(lab(e.cal).color)}"></span><span class="t">${e.allDay?'終日':esc(e.start)+'<br>'+esc(e.end)}</span><span class="ti">${esc(e.title)}</span></button></div>`).join('')+`<button class="add2" data-add="${sel}">＋ この日に予定を追加</button>`}
 function openSheet(ds){sel=ds;$('#sheet').classList.add('on');$('#main').style.paddingBottom='40vh';render();const c=document.querySelector(`.c[data-d="${ds}"]`),m=$('#main');if(c){const mr=m.getBoundingClientRect(),cr=c.getBoundingClientRect(),vis=mr.height-$('#sheet').offsetHeight;let y=m.scrollTop;if(cr.bottom-mr.top>vis)y+=cr.bottom-mr.top-vis+4;else if(cr.top<mr.top)y-=mr.top-cr.top;m.scrollTo({top:y,behavior:'smooth'})}}
 function closeSheet(){$('#sheet').classList.remove('on');$('#main').style.paddingBottom='';$('#main').scrollTop=0;render()}
 
@@ -442,6 +445,21 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
   const m=labels.splice(from,1)[0];labels.splice(to,0,m);drawSt();render();
   const mp=labels.findIndex(l=>l.main);if(mp>=0)ls.set('mainPos',mp);
   try{let n=0;for(const l of labels){if(l.main)continue;n++;if(l.ord!==n){l.ord=n;await api('/calendars/'+E(l.id),{method:'PATCH',body:JSON.stringify({description:TAG+' '+n})})}}}catch(e){if(e.message!=='auth')toast('並び順を保存できませんでした')}});
+})();
+
+// ---------- swipe left to delete in the day list ----------
+(()=>{let s=null,open=null;const W=84;
+ const close=()=>{if(open){open.style.transform='';open=null}};
+ $('#items').addEventListener('pointerdown',e=>{const it=e.target.closest('.it');if(!it)return;if(open&&open!==it)close();s={it,x:e.clientX,y:e.clientY,base:it===open?-W:0,moved:false,id:e.pointerId}});
+ $('#items').addEventListener('pointermove',e=>{if(!s)return;const dx=e.clientX-s.x,dy=e.clientY-s.y;if(!s.moved){if(Math.abs(dx)<8)return;if(Math.abs(dy)>Math.abs(dx)){s=null;return}s.moved=true;s.it.classList.add('dragging');try{s.it.setPointerCapture(s.id)}catch(_){}}
+  const x=Math.max(-W-30,Math.min(0,s.base+dx));s.it.style.transform=`translateX(${x}px)`});
+ const end=e=>{if(!s)return;const{it,moved,base}=s;s=null;it.classList.remove('dragging');if(!moved)return;const dx=e.clientX-(e.clientX-0);const cur=new DOMMatrix(getComputedStyle(it).transform).m41;
+  if(cur<-W/2){it.style.transform=`translateX(${-W}px)`;open=it}else{it.style.transform='';if(open===it)open=null}it.dataset.swiped='1';setTimeout(()=>delete it.dataset.swiped,350)};
+ $('#items').addEventListener('pointerup',end);$('#items').addEventListener('pointercancel',end);
+ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');if(it&&(it.dataset.swiped||it===open)){e.stopPropagation();e.preventDefault();if(!it.dataset.swiped)close();return}
+  const x=e.target.closest('[data-xe]');if(!x)return;e.stopPropagation();const ev=evs.find(v=>v.id===x.dataset.xe);if(!ev)return;open=null;
+  const row=x.closest('.swr');row.style.opacity='.4';
+  try{await api('/calendars/'+E(ev.cal)+'/events/'+E(ev.id),{method:'DELETE'});evs=evs.filter(v=>v.id!==ev.id);render();toast(`「${ev.title}」を削除しました`);loadEvents(true)}catch(err){row.style.opacity='';if(err.message!=='auth')toast('削除できませんでした')}},true);
 })();
 // ---------- passcode ----------
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('koyomi:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
