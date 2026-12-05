@@ -116,6 +116,7 @@ header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.03em;display:f
 .dotb[aria-pressed=true]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
 .dotb:disabled{opacity:.4}
 .ih{padding:6px 16px 0;margin:0}
+.addl{display:flex;gap:8px;align-items:center;margin-top:10px}.addl input{flex:1;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}.addl .btn{margin:0;flex:none}
 .ios .del{padding:14px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2b2b33ee;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
 .toast.on{opacity:1}
@@ -153,7 +154,6 @@ header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.03em;display:f
   <h2>カレンダー</h2>
   <p id="cvMsg">色ラベルで予定を貼る、シンプルな手帳カレンダー。予定はあなたのGoogleカレンダーに保存されます。</p>
   <button class="btn" id="login">Googleでログイン</button>
-  <button class="btn" id="mkLabels" hidden>ラベルを作ってはじめる</button>
   <p class="hint" id="cvHint"></p>
 </div>
 </div>
@@ -184,7 +184,7 @@ header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.03em;display:f
  <div class="card">
   <div class="mh"><button id="stX">閉じる</button><span>設定</span><span></span></div>
   <div class="fs"><span class="lab">テーマカラー</span><div class="sws" id="thm"></div></div>
-  <div class="fs"><span class="lab">ラベル（Googleカレンダーごとに1つ）</span><div id="cl"></div><button class="btn ghost" id="cAdd">＋ ラベルを追加</button></div>
+  <div class="fs"><span class="lab">ラベル（Googleカレンダーごとに1つ）</span><div id="cl"></div><p class="hint" id="cEmpty" hidden>まだラベルがありません。名前を入れて追加してください（例：バイト、大学、お出かけ）。</p><form class="addl" id="cForm"><input type="text" id="cNew" placeholder="新しいラベルの名前" aria-label="新しいラベルの名前" autocomplete="off"><button class="btn" id="cAdd" type="submit">追加</button></form></div>
   <div class="fs"><span class="lab">アカウント</span><div id="who" style="font-size:14px;margin-bottom:6px"></div><button class="btn ghost" id="logout">ログアウト</button></div>
  </div>
 </div>
@@ -324,17 +324,17 @@ async function delEd(){if(!editing||!await ask(`「${editing.title}」を削除�
  try{await api('/calendars/'+E(editing.cal)+'/events/'+E(editing.id),{method:'DELETE'});$('#ed').classList.remove('on');toast('削除しました');await loadEvents(true)}catch(e){if(e.message!=='auth')toast('削除できませんでした')}}
 
 // ---------- settings ----------
-function drawSt(){$('#thm').innerHTML=THM.map(c=>`<button class="swc" data-t="${c}" aria-pressed="${c===theme}" aria-label="テーマ色" style="background:${c}"></button>`).join('');
+function drawSt(){$('#cEmpty').hidden=labels.some(l=>!l.main);$('#thm').innerHTML=THM.map(c=>`<button class="swc" data-t="${c}" aria-pressed="${c===theme}" aria-label="テーマ色" style="background:${c}"></button>`).join('');
  $('#cl').innerHTML=labels.map((l,i)=>`<div class="crow"><div class="fs" style="padding:0;border:0"><input type="text" data-cn="${i}" value="${esc(l.name)}" aria-label="ラベル名" ${l.main?'disabled':''}></div>${l.main?'<span class="x">Google</span>':`<button class="x" data-cx="${i}">削除</button>`}<div class="sws">${PAL.map(p=>`<button class="swc" data-ci="${i}" data-cp="${p}" aria-pressed="${p.toLowerCase()===String(l.color).toLowerCase()}" aria-label="色" style="background:${p}"></button>`).join('')}</div></div>`).join('')}
 const timers={};function later(k,f){clearTimeout(timers[k]);timers[k]=setTimeout(()=>f().catch(e=>{if(e.message!=='auth')toast('保存できませんでした')}),700)}
 
 // ---------- screens ----------
-function cover(mode,msg){const c=$('#cover');c.classList.toggle('on',!!mode);$('#login').hidden=mode!=='login';$('#mkLabels').hidden=mode!=='labels';
- if(msg)$('#cvMsg').textContent=msg;$('#cvHint').textContent=mode==='setup'?'管理者へ：index.html の CLIENT_ID を設定してください。':mode==='labels'?'バイト・お出かけ・特別・イベント・大学・会社・誕生日の7つを、Googleカレンダーに作ります。あとで名前と色は変えられます。':''}
+function cover(mode,msg){const c=$('#cover');c.classList.toggle('on',!!mode);$('#login').hidden=mode!=='login';
+ if(msg)$('#cvMsg').textContent=msg;$('#cvHint').textContent=mode==='setup'?'管理者へ：index.html の CLIENT_ID を設定してください。':''}
 function note(t){$('#note').textContent=t||'';$('#note').classList.toggle('on',!!t)}
 let tt;function toast(t){const n=$('#toast');n.textContent=t;n.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>n.classList.remove('on'),2400)}
 async function start(){cover(null);note('');
- try{await loadLabels();if(!labels.some(l=>!l.main)){cover('labels','はじめに、ラベル用のカレンダーを作ります。');return}loaded='';await loadEvents(true)}
+ try{await loadLabels();loaded='';await loadEvents(true);if(!labels.some(l=>!l.main)&&!ls.get('tipped',0)){ls.set('tipped',1);toast('左上の歯車から、ラベルを作れます')}}
  catch(e){if(e.message!=='auth')note('読み込めませんでした：'+e.message)}}
 
 // ---------- events ----------
@@ -355,11 +355,9 @@ document.addEventListener('input',ev=>{const i=ev.target.dataset?.cn;if(i===unde
 $('#fA').onclick=()=>{form.allDay=!form.allDay;drawEd()};$('#fD').addEventListener('change',()=>{if(($('#fD2').value||'')<$('#fD').value)$('#fD2').value=$('#fD').value});
 $('#edX').onclick=()=>$('#ed').classList.remove('on');$('#edS').onclick=saveEd;$('#edD').onclick=delEd;
 $('#gear').onclick=()=>{drawSt();$('#st').classList.add('on')};$('#stX').onclick=()=>$('#st').classList.remove('on');
-$('#cAdd').onclick=async()=>{const n=labels.filter(l=>!l.main).length;try{$('#cAdd').disabled=true;await createLabel('新しいラベル',PAL[n%PAL.length],n+1);await loadLabels();drawSt();render()}catch(e){if(e.message!=='auth')toast('追加できませんでした')}$('#cAdd').disabled=false};
+$('#cForm').onsubmit=async ev=>{ev.preventDefault();const name=$('#cNew').value.trim();if(!name){$('#cNew').focus();return}const n=labels.filter(l=>!l.main).length;try{$('#cAdd').disabled=true;await createLabel(name,PAL[n%PAL.length],n+1);$('#cNew').value='';await loadLabels();drawSt();render();toast('「'+name+'」を追加しました')}catch(e){if(e.message!=='auth')toast('追加できませんでした')}$('#cAdd').disabled=false};
 $('#logout').onclick=()=>{try{tok&&fetch('https://oauth2.googleapis.com/revoke?token='+E(tok.t),{method:'POST',mode:'no-cors'})}catch(e){}tok=null;ls.set('tok',null);ls.set('was',0);ls.set('hint','');evs=[];labels=[];$('#st').classList.remove('on');cover('login','ログアウトしました。');render()};
 $('#login').onclick=()=>login(false);
-$('#mkLabels').onclick=async()=>{const b=$('#mkLabels');b.disabled=true;b.textContent='作成中…';
- try{for(let i=0;i<DEF.length;i++)await createLabel(DEF[i][0],DEF[i][1],i+1);await start()}catch(e){if(e.message!=='auth')toast('作成できませんでした：'+e.message)}b.disabled=false;b.textContent='ラベルを作ってはじめる'};
 $('#shX').onclick=closeSheet;$('#fab').onclick=()=>openEd(null,sel);
 $('#tdy').onclick=()=>{const t=new Date();sel=ymd(t);cur=new Date(t.getFullYear(),t.getMonth(),1);render();loadEvents()};
 function step(k){if(view==='month'){cur=new Date(cur.getFullYear(),cur.getMonth()+k,1);if($('#sheet').classList.contains('on'))closeSheet()}else sel=addD(sel,k*(view==='week'?7:1));render();loadEvents()}
