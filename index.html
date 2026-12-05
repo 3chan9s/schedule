@@ -101,7 +101,7 @@ header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.03em;display:f
 .btn{background:var(--theme);color:#fff;font-weight:700;border-radius:12px;min-height:48px;padding:0 20px;margin-top:10px}
 .btn.ghost{background:none;color:var(--theme);border:1.5px solid var(--theme)}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
-.card.ios{background:light-dark(#f2f2f7,#000);padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+.card.ios{height:calc(100dvh - env(safe-area-inset-top) - 10px);max-height:none;background:light-dark(#f2f2f7,#000);padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 .grp{background:var(--paper);margin-top:22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:5px 16px;position:relative;font-size:16px}
 .row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}
@@ -160,7 +160,7 @@ header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.03em;display:f
 
 <div class="modal" id="ed" role="dialog" aria-modal="true" aria-label="予定">
  <div class="card ios">
-  <div class="mh"><button id="edX">キャンセル</button><span id="edT">新規イベント</span><button id="edS">保存</button></div>
+  <div class="mh"><button id="edX">キャンセル</button><span id="edT">予定の追加</span><button id="edS">保存</button></div>
   <div class="grp">
    <div class="row"><input type="text" id="fT" placeholder="タイトル" autocomplete="off" aria-label="タイトル"></div>
    <div class="row"><span class="rl">ラベル<small class="rs"><span class="dot" id="fCd"></span><span id="fCn"></span></small></span><div class="dots" id="fC"></div></div>
@@ -300,7 +300,7 @@ function closeSheet(){$('#sheet').classList.remove('on');$('#main').style.paddin
 
 // ---------- editor ----------
 function openEd(e,ds){editing=e||null;form=e?{...e}:{title:'',date:ds||sel,endDate:ds||sel,allDay:true,start:'10:00',end:'11:00',cal:labels[0]?.id,memo:''};
- $('#edT').textContent=e?'予定を編集':'新規イベント';$('#fT').value=form.title;$('#fD').value=form.date;$('#fD2').value=form.endDate||form.date;$('#fS').value=form.start||'10:00';$('#fE').value=form.end||'11:00';$('#fR').value='';$('#fM').value=form.memo||'';
+ $('#edT').textContent=e?'予定の編集':'予定の追加';$('#fT').value=form.title;$('#fD').value=form.date;$('#fD2').value=form.endDate||form.date;$('#fS').value=form.start||'10:00';$('#fE').value=form.end||'11:00';$('#fR').value='';$('#fM').value=form.memo||'';
  const inst=!!(e&&e.rec);$('#fR').disabled=!!e;$('#fRh').hidden=!inst;$('#fCh').hidden=!inst;$('#edDg').hidden=!e;drawEd();$('#ed').classList.add('on')}
 function drawEd(){$('#fA').setAttribute('aria-checked',!!form.allDay);$('#fS').hidden=$('#fE').hidden=!!form.allDay;const lock=!!(editing&&editing.rec),cl=lab(form.cal);
  $('#fCn').textContent=cl.name;$('#fCd').style.background=cl.color;
