@@ -356,7 +356,7 @@ function openEd(e,ds){editing=e||null;form=e?{...e}:{title:'',date:ds||sel,endDa
  $('#edT').textContent=e?'予定の編集':'予定の追加';$('#fT').value=form.title;$('#fD').value=form.date;$('#fD2').value=form.endDate||form.date;$('#fS').value=form.start||'10:00';$('#fE').value=form.end||'11:00';$('#fR').value='';$('#fM').value=form.memo||'';
  const inst=!!(e&&e.rec);$('#fR').disabled=!!e;$('#fRh').hidden=!inst;$('#fCh').hidden=!inst;$('#edDg').hidden=!e;$('#lp').hidden=true;drawEd();$('#ed').classList.add('on')}
 function drawEd(){$('#fA').setAttribute('aria-checked',!!form.allDay);$('#fS').hidden=$('#fE').hidden=!!form.allDay;const lock=!!(editing&&editing.rec),cl=lab(form.cal);
- $('#fCn').textContent=cl.name;$('#fCd').style.background=cl.color;
+ $('#fCn').textContent=cl.name;$('#fCd').style.background=cl.color;document.querySelector('#ed .card').style.setProperty('--theme',cl.color);
  $('#fCb').disabled=lock;$('#fCb').querySelector('.ch').style.visibility=lock?'hidden':'';
  $('#fC').innerHTML=labels.map(l=>`<button class="srow" data-c="${esc(l.id)}"><span class="sl"><span class="dot" style="background:${esc(l.color)}"></span>${esc(l.name)}</span>${l.id===form.cal?'<span class="ck">✓</span>':'<span class="ck"></span>'}</button>`).join('')}
 function body(){const t=$('#fT').value.trim(),d=$('#fD').value||sel,d2=($('#fD2').value||d)<d?d:($('#fD2').value||d),b={summary:t,description:$('#fM').value.trim()};
