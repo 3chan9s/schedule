@@ -34,9 +34,9 @@ header h1{margin:0;font-size:23px;font-weight:700;letter-spacing:.03em;display:f
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line);font-size:11px;text-align:center;color:var(--mute);padding:3px 0}
 .wk .s0{color:var(--sun)}.wk .s6{color:var(--sat)}
 .main{flex:1;overflow-y:auto;position:relative;overscroll-behavior:contain}
-#view{min-height:100%;display:flex;flex-direction:column}
-.grid{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(96px,1fr)}
-.c{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:1px 1px 3px;text-align:left;display:flex;flex-direction:column;gap:1px;overflow:hidden;align-items:stretch;min-height:96px}
+#view{min-height:100%;display:flex;flex-direction:column}#view.mo{height:var(--mh,100%);min-height:0}
+.grid{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);min-height:0}
+.c{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:1px 1px 3px;text-align:left;display:flex;flex-direction:column;gap:1px;overflow:hidden;align-items:stretch;min-height:0}
 .c:nth-child(7n){border-right:0}
 .c.out{background:var(--dim)}.c.out .n{opacity:.45}
 .c.sel{box-shadow:inset 0 0 0 3px var(--theme)}
@@ -247,7 +247,7 @@ function chip(e,full){const c=lab(e.cal).color;return`<span class="lb${e.allDay?
 function render(){
  document.documentElement.style.setProperty('--theme',theme);document.querySelector('meta[name=theme-color]').content=theme;
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
- const v=$('#view'),open=$('#sheet').classList.contains('on');
+ const v=$('#view'),open=$('#sheet').classList.contains('on');v.classList.toggle('mo',view==='month');
  if(view==='month'){
   $('#ttl').textContent=cur.getFullYear()+'.'+pad(cur.getMonth()+1);
   const s=new Date(cur);s.setDate(1-s.getDay());const r=[];
@@ -264,8 +264,8 @@ function render(){
  if(open)renderSheet()}
 function renderSheet(){const d=pd(sel);$('#shT').textContent=`${d.getMonth()+1}月${pad(d.getDate())}日（${WD[d.getDay()]}）${hol[sel]?' '+hol[sel]:''}`;
  $('#items').innerHTML=dayEv(sel).map(e=>`<button class="it" data-e="${esc(e.id)}"><span class="dot" style="background:${esc(lab(e.cal).color)}"></span><span class="t">${e.allDay?'終日':esc(e.start)+'<br>'+esc(e.end)}</span><span class="ti">${esc(e.title)}</span></button>`).join('')+`<button class="add2" data-add="${sel}">＋ この日に予定を追加</button>`}
-function openSheet(ds){sel=ds;$('#sheet').classList.add('on');$('#main').style.paddingBottom='40vh';render();document.querySelector(`.c[data-d="${ds}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'})}
-function closeSheet(){$('#sheet').classList.remove('on');$('#main').style.paddingBottom='';render()}
+function openSheet(ds){sel=ds;$('#sheet').classList.add('on');$('#main').style.paddingBottom='40vh';render();const c=document.querySelector(`.c[data-d="${ds}"]`),m=$('#main');if(c){const mr=m.getBoundingClientRect(),cr=c.getBoundingClientRect(),vis=mr.height-$('#sheet').offsetHeight;let y=m.scrollTop;if(cr.bottom-mr.top>vis)y+=cr.bottom-mr.top-vis+4;else if(cr.top<mr.top)y-=mr.top-cr.top;m.scrollTo({top:y,behavior:'smooth'})}}
+function closeSheet(){$('#sheet').classList.remove('on');$('#main').style.paddingBottom='';$('#main').scrollTop=0;render()}
 
 // ---------- editor ----------
 function openEd(e,ds){editing=e||null;form=e?{...e}:{title:'',date:ds||sel,allDay:true,start:'10:00',end:'11:00',cal:labels[0]?.id,memo:''};
@@ -338,6 +338,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')['#ed','#st'].forEac
 ['#ed','#st'].forEach(s=>$(s).addEventListener('click',e=>{if(e.target===$(s))$(s).classList.remove('on')}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok&&labels.length){loaded='';loadEvents(true)}});
 
+const fit=()=>document.documentElement.style.setProperty('--mh',$('#main').getBoundingClientRect().height+'px');fit();addEventListener('resize',fit);
 render();
 if(!CLIENT_ID||CLIENT_ID.includes('ここに'))cover('setup','まだ準備中です。');
 else if(tok&&tok.exp>Date.now())start();
