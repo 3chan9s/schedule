@@ -74,7 +74,7 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .it .ti{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
 .add2{color:var(--theme);font-weight:600;font-size:13px;padding:12px 14px;text-align:left;width:100%}
 .dock{display:flex;align-items:center;gap:8px;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);border-top:1px solid var(--line);background:var(--bg);z-index:6}
-.seg{flex:1;display:grid;grid-template-columns:repeat(3,1fr);background:var(--dim);border-radius:12px;padding:3px}
+.seg{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--dim);border-radius:12px;padding:3px}
 .seg button{height:36px;border-radius:9px;font-weight:600;font-size:13px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px #0002}
 .fab{width:48px;height:48px;border-radius:50%;background:var(--theme);color:#fff;font-size:28px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 10px #0003;flex:none}
@@ -187,7 +187,7 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
   <div class="items" id="items"></div>
 </div>
 <div class="dock">
-  <div class="seg" role="group" aria-label="表示"><button data-v="month" aria-pressed="true">月</button><button data-v="week" aria-pressed="false">7日</button><button data-v="day" aria-pressed="false">日</button></div>
+  <div class="seg" id="seg" role="group" aria-label="表示"></div>
   <button class="fab" id="fab" aria-label="予定を追加">＋</button>
 </div>
 
@@ -266,7 +266,7 @@ const API='https://www.googleapis.com/calendar/v3';
 const SCOPE='https://www.googleapis.com/auth/calendar';
 
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem('koyomi.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('koyomi.'+k,JSON.stringify(v))}catch(e){}}};
-let tok=ls.get('tok',null),labels=[],primary=null,evs=[],hol={},loaded='',view='month',sel=ymd(new Date()),editing=null,form={},theme=ls.get('theme',THM[0]),cfg={mode:'auto',scroll:'h',fs:10,week:0,pass:'',...ls.get('cfg',{})},hidden=ls.get('hidden',[]),stStack=['main'],lockMode='',lockBuf='',lockFirst='';
+let tok=ls.get('tok',null),labels=[],primary=null,evs=[],hol={},loaded='',view='month',sel=ymd(new Date()),editing=null,form={},theme=ls.get('theme',THM[0]),cfg={mode:'auto',scroll:'h',fs:10,week:0,pass:'',views:['7d','day'],...ls.get('cfg',{})},hidden=ls.get('hidden',[]),stStack=['main'],lockMode='',lockBuf='',lockFirst='';
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 
 // ---------- Google API ----------
@@ -302,7 +302,11 @@ async function loadLabels(){
 async function setColor(id,color){await api('/users/me/calendarList/'+E(id)+q({colorRgbFormat:true}),{method:'PATCH',body:JSON.stringify({backgroundColor:color,foregroundColor:'#ffffff'})})}
 async function createLabel(name,color,ord){const c=await api('/calendars',{method:'POST',body:JSON.stringify({summary:name,description:TAG+' '+ord,timeZone:TZ})});await setColor(c.id,color);return c.id}
 
-function range(){if(view==='month'){const s=new Date(cur);s.setDate(1-((cur.getDay()-cfg.week+7)%7));const e=new Date(s);e.setDate(e.getDate()+42);return[ymd(s),ymd(e)]}return[sel,addD(sel,view==='week'?7:1)]}
+const VIEWS={week:{n:7,t:'週',name:'週カレンダー',wk:1},'7d':{n:7,t:'7日',name:'週カレンダー（今日始まり）'},day:{n:1,t:'日',name:'日カレンダー'},'2d':{n:2,t:'2日',name:'2日表示'},'3d':{n:3,t:'3日',name:'3日表示'},'4d':{n:4,t:'4日',name:'4日表示'},'5d':{n:5,t:'5日',name:'5日表示'},'6d':{n:6,t:'6日',name:'6日表示'}};
+const VN=()=>VIEWS[view]?.n||1;
+function vStart(){const V=VIEWS[view];if(!V||!V.wk)return sel;const d=pd(sel);d.setDate(d.getDate()-((d.getDay()-cfg.week+7)%7));return ymd(d)}
+function drawDock(){if(view!=='month'&&!cfg.views.includes(view))view='month';const vs=['month',...Object.keys(VIEWS).filter(k=>cfg.views.includes(k))];$('#seg').innerHTML=vs.map(k=>`<button data-v="${k}" aria-pressed="${k===view}">${k==='month'?'月':VIEWS[k].t}</button>`).join('')}
+function range(){if(view==='month'){const s=new Date(cur);s.setDate(1-((cur.getDay()-cfg.week+7)%7));const e=new Date(s);e.setDate(e.getDate()+42);return[ymd(s),ymd(e)]}const s0=vStart();return[s0,addD(s0,VN())]}
 async function loadEvents(force){
  const[a,b]=range(),key=a+b+labels.length;if(!force&&key===loaded)return;
  $('#ld').classList.add('on');
@@ -327,7 +331,7 @@ function chip(e,full){const c=lab(e.cal).color;return`<span class="lb${e.allDay?
 function render(){
  document.documentElement.style.setProperty('--theme',theme);document.body.style.setProperty('--theme',theme);document.querySelector('meta[name=theme-color]').content=theme;
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
- fit();applyCfg();const v=$('#view'),open=$('#sheet').classList.contains('on');v.classList.toggle('mo',view==='month');
+ fit();applyCfg();drawDock();const v=$('#view'),open=$('#sheet').classList.contains('on');v.classList.toggle('mo',view==='month');
  if(view==='month'){
   $('#ttl').textContent=cur.getFullYear()+'.'+pad(cur.getMonth()+1);
   const s=new Date(cur);s.setDate(1-((cur.getDay()-cfg.week+7)%7));const r=[];
@@ -336,8 +340,8 @@ function render(){
    r.push(`<button class="c${cls(d)}${d.getMonth()!==cur.getMonth()?' out':''}${open&&ds===sel?' sel':''}" data-d="${ds}" aria-label="${d.getMonth()+1}月${d.getDate()}日 予定${ev.length}件"><span class="n">${d.getDate()}</span>${ev.slice(0,max).map(e=>chip(e)).join('')}${ev.length>max?`<span class="more">ほか${ev.length-max}件</span>`:''}</button>`)}
   const wo=[0,1,2,3,4,5,6].map(i=>(i+cfg.week)%7);v.innerHTML=`<div class="wk">${wo.map(i=>`<span class="s${i}">${WD[i]}</span>`).join('')}</div><div class="grid${anim?' in-'+anim:''}">${r.join('')}</div>`;anim='';
  }else{
-  const n=view==='week'?7:1,s=pd(sel);
-  $('#ttl').textContent=s.getFullYear()+'.'+pad(s.getMonth()+1)+(view==='day'?'.'+pad(s.getDate()):'');
+  const n=VN(),s=pd(vStart());
+  $('#ttl').textContent=s.getFullYear()+'.'+pad(s.getMonth()+1)+(n===1?'.'+pad(s.getDate()):'');
   let h='';for(let i=0;i<n;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i),ds=ymd(d),ev=dayEv(ds);
    h+=`<div class="dayrow${cls(d)}"><button class="dh" data-dd="${ds}"><b>${d.getDate()}</b><small>${d.getMonth()+1}月 ${WD[d.getDay()]}</small></button><div class="ev">${hol[ds]?`<span class="hn">${esc(hol[ds])}</span>`:''}${ev.length?ev.map(e=>`<button data-e="${esc(e.id)}" style="text-align:left">${chip(e,true)}</button>`).join(''):''}<button class="add2" data-add="${ds}">＋ 追加</button></div></div>`}
   v.innerHTML=`<div class="list">${h}</div>`}
@@ -385,7 +389,7 @@ const pick=(cur,opts,key)=>`<div class="grp">${opts.map(([v,t])=>`<button class=
 function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.querySelector('#st .mh').style.background='';stEdit=null;$('#stB').textContent=stStack.length>1?'‹ 戻る':'閉じる';$('#stR').textContent='';let t='設定',x='';
  if(pg==='main'){
   x=`<div class="gh">全体</div><div class="grp">${srow('カレンダー設定','','data-go="cal"')}${srow('テーマカラー',`<span class="sq" style="background:${esc(theme)}"></span>`,'data-go="theme"')}${srow('パスコードロック',cfg.pass?'ON':'OFF','data-go="pass"')}${srow('ダークモード',MODES[cfg.mode],'data-go="mode"')}</div>
-  <div class="gh">カレンダー表示</div><div class="grp">${srow('月カレンダー',SCR[cfg.scroll],'data-go="scroll"')}${srow('予定・日付の文字サイズ',cfg.fs+'pt','data-go="fs"')}${srow('週の開始日',WKS[cfg.week],'data-go="week"')}</div>
+  <div class="gh">カレンダー表示</div><div class="grp">${srow('月カレンダー',SCR[cfg.scroll],'data-go="scroll"')}${srow('予定・日付の文字サイズ',cfg.fs+'pt','data-go="fs"')}${srow('カスタムカレンダー',cfg.views.length?Object.keys(VIEWS).filter(k=>cfg.views.includes(k)).map(k=>VIEWS[k].t).join(','):'なし','data-go="views"')}${srow('週の開始日',WKS[cfg.week],'data-go="week"')}</div>
   <div class="gh">アカウント</div><div class="grp"><div class="srow"><span class="sl" style="font-size:14px">${esc(primary?primary.id:'')}</span></div><button class="srow red" id="logout">ログアウト</button></div>`}
  else if(pg==='cal'){t='カレンダー設定';$('#stR').textContent=calEdit?'完了':'編集';
   x=`<div class="gh">${calEdit?'名前を押すと編集、右の≡を長押しして並べ替え':'押すと表示・非表示を切り替えます'}</div><div class="grp" id="calList">${labels.map((l,i)=>calEdit?
@@ -403,6 +407,7 @@ function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.que
  else if(pg==='mode'){t='ダークモード';x=pick(cfg.mode,Object.entries(MODES),'mode')}
  else if(pg==='scroll'){t='月カレンダー';x=pick(cfg.scroll,Object.entries(SCR),'scroll')+'<div class="gh">横スクロール：左右にスワイプで月を切り替え／縦スクロール：上下にスワイプで切り替え</div>'}
  else if(pg==='fs'){t='予定・日付の文字サイズ';x=pick(cfg.fs,[8,9,10,11,12,13].map(n=>[n,n+'pt']),'fs')}
+ else if(pg==='views'){t='カスタムカレンダー';x=`<div class="gh">月の隣に表示するものを選べます（3つまで）</div><div class="grp">${Object.entries(VIEWS).map(([k,v])=>`<button class="srow" data-vw="${k}"><span class="sl">${v.name}</span>${cfg.views.includes(k)?ck:noCk}</button>`).join('')}</div>`}
  else if(pg==='week'){t='週の開始日';x=pick(cfg.week,[[0,'日曜日'],[1,'月曜日']],'week')}
  $('#stT').textContent=t;b.innerHTML=x;b.scrollTop=0}
 let stEdit=null,stDraftColor='',calEdit=false;
@@ -420,6 +425,7 @@ $('#stR').onclick=async()=>{const pg=stStack[stStack.length-1];if(pg==='cal'){ca
 $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.go){stStack.push(d.go);drawSt();return}
  if(d.le!==undefined){stStack.push('lab:'+d.le);drawSt();return}
+ if(d.vw){const k=d.vw;if(cfg.views.includes(k))cfg.views=cfg.views.filter(x=>x!==k);else{if(cfg.views.length>=3){toast('3つまで選べます');return}cfg.views=[...cfg.views,k]}saveCfg();drawSt();render();return}
  if(d.lv){const was=hidden.includes(d.lv),nm=(labels.find(l=>l.id===d.lv)||{}).name;hidden=was?hidden.filter(x=>x!==d.lv):[...hidden,d.lv];ls.set('hidden',hidden);drawSt();render();toast(`「${nm}」の予定を${was?'表示':'非表示に'}しました`);return}
  if(d.del!==undefined){const l=labels[+d.del];if(!l||l.main)return;if(!await ask(`「${l.name}」を削除しますか？ このカレンダーの予定もすべて削除されます。`))return;
   try{await api('/calendars/'+E(l.id),{method:'DELETE'});await loadLabels();drawSt();loaded='';await loadEvents(true);toast('削除しました')}catch(e){if(e.message!=='auth')toast('削除できませんでした')}return}
@@ -493,7 +499,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
  if(d.dd){sel=d.dd;view='day';loadEvents();render();return}
  if(d.e){openEd(evs.find(x=>x.id===d.e));return}
  if(d.add){openEd(null,d.add);return}
- if(d.v){view=d.v;if(view==='month'){const x=pd(sel);cur=new Date(x.getFullYear(),x.getMonth(),1)}else if($('#sheet').classList.contains('on'))closeSheet();render();loadEvents();$('#main').scrollTop=0;return}
+ if(d.v){view=d.v;if(view==='7d')sel=ymd(new Date());if(view==='month'){const x=pd(sel);cur=new Date(x.getFullYear(),x.getMonth(),1)}else if($('#sheet').classList.contains('on'))closeSheet();render();loadEvents();$('#main').scrollTop=0;return}
  if(d.c){form.cal=d.c;drawEd();return}
    });
 $('#fA').onclick=()=>{form.allDay=!form.allDay;drawEd()};$('#fD').addEventListener('change',()=>{if(($('#fD2').value||'')<$('#fD').value)$('#fD2').value=$('#fD').value});
@@ -502,7 +508,7 @@ $('#gear').onclick=()=>{stStack=['main'];drawSt();$('#st').classList.add('on')};
 $('#login').onclick=()=>login(false);
 $('#shX').onclick=closeSheet;$('#fab').onclick=()=>openEd(null,sel);
 $('#tdy').onclick=()=>{const t=new Date();sel=ymd(t);cur=new Date(t.getFullYear(),t.getMonth(),1);render();loadEvents()};
-function step(k){if(view==='month'){anim=cfg.scroll==='v'?(k>0?'u':'d'):(k>0?'l':'r');cur=new Date(cur.getFullYear(),cur.getMonth()+k,1);if($('#sheet').classList.contains('on'))closeSheet()}else sel=addD(sel,k*(view==='week'?7:1));render();loadEvents()}
+function step(k){if(view==='month'){anim=cfg.scroll==='v'?(k>0?'u':'d'):(k>0?'l':'r');cur=new Date(cur.getFullYear(),cur.getMonth()+k,1);if($('#sheet').classList.contains('on'))closeSheet()}else sel=addD(sel,k*VN());render();loadEvents()}
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 let sx=0,sy=0;const m=$('#main');m.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 m.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;const vmode=cfg.scroll==='v'&&view==='month'&&!$('#sheet').classList.contains('on');
