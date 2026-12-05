@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="カレンダー">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
@@ -20,6 +22,7 @@ const CLIENT_ID = '53742825271-ph85eggk7irq8gb1td9bvbtvsh93lkf7.apps.googleuserc
 :root{color-scheme:light dark;--bg:light-dark(#faf7f5,#17181d);--paper:light-dark(#fffdfb,#1f2027);--ink:light-dark(#2b2b33,#ecebf2);--mute:light-dark(#9a98a3,#7d7b88);--line:light-dark(#e6e1de,#30313a);--dim:light-dark(#f1eeec,#1a1b20);--theme:#8e9ab8;--sun:#e0525e;--sat:#5a6fd6}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+html{background:var(--theme)}
 html,body{height:100%}body{height:100dvh}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -263,7 +266,7 @@ async function loadEvents(force){
   await Promise.all(labels.map(async l=>{let pt='';do{const j=await api('/calendars/'+E(l.id)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true,maxResults:250,...(pt?{pageToken:pt}:{})}));
    for(const e of j.items||[]){if(e.status==='cancelled')continue;all.push(norm(e,l))}pt=j.nextPageToken||''}while(pt)}));
   evs=all;loaded=key;
-  api('/calendars/'+E(HOLCAL)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true})).then(j=>{for(const e of j.items||[])if(e.start?.date&&/祝日|public holiday/i.test(e.description||''))hol[e.start.date]=e.summary;render()}).catch(()=>{});
+  api('/calendars/'+E(HOLCAL)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true})).then(j=>{for(const e of j.items||[])if(e.start?.date&&/祝日|public holiday/i.test(e.description||'')&&!/ではな|not a public/i.test(e.description||''))hol[e.start.date]=e.summary;render()}).catch(()=>{});
  }catch(e){if(e.message!=='auth')note('予定を読み込めませんでした：'+e.message)}
  $('#ld').classList.remove('on');render()}
 function norm(e,l){const allDay=!!e.start?.date;let date,days=[],start='',end='';
@@ -277,7 +280,7 @@ const dayEv=ds=>evs.filter(e=>e.days.includes(ds)).sort((x,y)=>(x.allDay===y.all
 const cls=d=>{const ds=ymd(d);return' d'+d.getDay()+(hol[ds]?' hol':'')+(ds===ymd(new Date())?' td':'')};
 function chip(e,full){const c=lab(e.cal).color;return`<span class="lb${e.allDay?'':' tm'}" style="background:${esc(c)};--lc:${esc(c)}">${esc((!e.allDay&&full?e.start+' ':'')+e.title)}</span>`}
 function render(){
- document.documentElement.style.setProperty('--theme',theme);document.querySelector('meta[name=theme-color]').content=theme;
+ document.documentElement.style.setProperty('--theme',theme);document.body.style.setProperty('--theme',theme);document.querySelector('meta[name=theme-color]').content=theme;
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
  const v=$('#view'),open=$('#sheet').classList.contains('on');v.classList.toggle('mo',view==='month');
  if(view==='month'){
