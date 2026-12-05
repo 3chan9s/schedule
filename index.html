@@ -38,17 +38,17 @@ header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.03em;display:f
 .note{display:none;background:#fff3cd;color:#6b5200;font-size:13px;padding:6px 12px}.note.on{display:block}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line);font-size:11px;text-align:center;color:var(--mute);padding:3px 0}
 .wk .s0{color:var(--sun)}.wk .s6{color:var(--sat)}
-.main{flex:1;overflow-y:auto;position:relative;overscroll-behavior:contain}
+.main{flex:1;overflow-y:auto;touch-action:pan-x pan-y;position:relative;overscroll-behavior:contain}
 #view{min-height:100%;display:flex;flex-direction:column}#view.mo{height:var(--mh,100%);min-height:0}
 .grid{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);min-height:0}
 .c{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:1px 1px 3px;text-align:left;display:flex;flex-direction:column;gap:1px;overflow:hidden;align-items:stretch;min-height:0}
 .c:nth-child(7n){border-right:0}
 .c.out{background:var(--dim)}.c.out .n{opacity:.45}
 .c.sel{box-shadow:inset 0 0 0 3px var(--theme)}
-.n{font-size:12px;line-height:1.35;padding:0 4px;margin:1px 0 1px 1px;font-weight:500;align-self:flex-start;border-radius:8px;min-width:18px;text-align:center}
+.n{font-size:calc(var(--fs,10px) + 2px);line-height:1.35;padding:0 4px;margin:1px 0 1px 1px;font-weight:500;align-self:flex-start;border-radius:8px;min-width:18px;text-align:center}
 .d0 .n,.hol .n{color:var(--sun)}.d6 .n{color:var(--sat)}
 .td .n{background:var(--theme);color:#fff!important}
-.lb{display:block;font-size:10px;font-weight:700;color:#fff;border-radius:3px;padding:1px 3px;white-space:nowrap;overflow:hidden;line-height:1.4;letter-spacing:-.01em}
+.lb{display:block;font-size:var(--fs,10px);font-weight:700;color:#fff;border-radius:3px;padding:1px 3px;white-space:nowrap;overflow:hidden;line-height:1.4;letter-spacing:-.01em}
 .lb.tm{background:none!important;color:var(--lc)}
 .more{font-size:9.5px;color:var(--mute);padding-left:4px}
 .list{padding:6px 0 40px}
@@ -104,7 +104,7 @@ header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.03em;display:f
 .btn{background:var(--theme);color:#fff;font-weight:700;border-radius:12px;min-height:48px;padding:0 20px;margin-top:10px}
 .btn.ghost{background:none;color:var(--theme);border:1.5px solid var(--theme)}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
-.card.ios{height:calc(100dvh - env(safe-area-inset-top) - 10px);max-height:none;background:light-dark(#f2f2f7,#000);padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+.card.ios{height:calc(100% - var(--hh,60px) - 6px);max-height:none;background:light-dark(#f2f2f7,#000);padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 .grp{background:var(--paper);margin-top:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:4px 16px;position:relative;font-size:14.5px}
 .row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}
@@ -121,6 +121,37 @@ header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.03em;display:f
 .ih{padding:6px 16px 0;margin:0}
 .addl{display:flex;gap:8px;align-items:center;margin-top:10px}.addl input{flex:1;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}.addl .btn{margin:0;flex:none}
 .ios .del{padding:12px;font-size:14.5px}
+
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+.modal.full{align-items:stretch}
+.card.fullc{max-width:none;height:100%;border-radius:0;display:flex;flex-direction:column;padding:0}
+.mh.top{padding-top:calc(env(safe-area-inset-top) + 6px);padding-bottom:6px}
+.stb{flex:1;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
+.gh{padding:22px 16px 6px;font-size:12px;color:var(--mute)}
+.gh+.grp{margin-top:0}
+.srow{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 16px;text-align:left;font-size:15px;position:relative}
+.srow+.srow::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}
+.srow .sl{flex:1;display:flex;align-items:center;gap:10px}
+.srow .sv{color:var(--mute);font-size:14px;display:flex;align-items:center;gap:8px}
+.srow .ch{color:var(--mute);font-size:18px;line-height:1}
+.srow .ck{color:var(--theme);font-size:18px;font-weight:700;width:22px;text-align:center}
+.srow .sq{width:26px;height:22px;border-radius:5px}
+.srow .dot{width:14px;height:14px}
+.srow.center{justify-content:center;color:var(--theme);font-weight:700}
+.srow.red{justify-content:center;color:var(--sun);font-weight:700}
+.srow input[type=text]{flex:1;border:0;background:none;font-size:16px;padding:12px 0;outline:none}
+.swwrap{display:flex;flex-wrap:wrap;gap:10px;padding:12px 16px}
+.lock{position:fixed;inset:0;z-index:30;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+.lock[hidden]{display:none}
+.lkT{margin:0;font-size:17px;font-weight:700}
+.lkE{margin:0;min-height:20px;font-size:13px;color:var(--sun)}
+.lkD{display:flex;gap:18px}.lkD i{width:14px;height:14px;border-radius:50%;border:2px solid var(--theme)}.lkD i.on{background:var(--theme)}
+.lkD.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:16px 26px;margin-top:16px}
+.pad button{width:72px;height:72px;border-radius:50%;background:var(--dim);font-size:28px;font-weight:500}
+.pad #lkX,.pad [data-k=b]{background:none;font-size:13px;white-space:nowrap}.pad [data-k=b]{font-size:24px}
+.grid.in-l{animation:inl .22s ease}.grid.in-r{animation:inr .22s ease}.grid.in-u{animation:inu .22s ease}.grid.in-d{animation:ind .22s ease}
+@keyframes inl{from{transform:translateX(30%);opacity:.3}}@keyframes inr{from{transform:translateX(-30%);opacity:.3}}@keyframes inu{from{transform:translateY(25%);opacity:.3}}@keyframes ind{from{transform:translateY(-25%);opacity:.3}}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2b2b33ee;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
 .toast.on{opacity:1}
 .cover{position:absolute;inset:0;z-index:8;background:var(--paper);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px;gap:8px}
@@ -184,13 +215,18 @@ header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.03em;display:f
  </div>
 </div>
 
-<div class="modal" id="st" role="dialog" aria-modal="true" aria-label="設定">
- <div class="card">
-  <div class="mh"><button id="stX">閉じる</button><span>設定</span><span></span></div>
-  <div class="fs"><span class="lab">テーマカラー</span><div class="sws" id="thm"></div></div>
-  <div class="fs"><span class="lab">ラベル（Googleカレンダーごとに1つ）</span><div id="cl"></div><p class="hint" id="cEmpty" hidden>まだラベルがありません。名前を入れて追加してください（例：バイト、大学、お出かけ）。</p><form class="addl" id="cForm"><input type="text" id="cNew" placeholder="新しいラベルの名前" aria-label="新しいラベルの名前" autocomplete="off"><button class="btn" id="cAdd" type="submit">追加</button></form></div>
-  <div class="fs"><span class="lab">アカウント</span><div id="who" style="font-size:14px;margin-bottom:6px"></div><button class="btn ghost" id="logout">ログアウト</button></div>
+<div class="modal full" id="st" role="dialog" aria-modal="true" aria-label="設定">
+ <div class="card ios fullc">
+  <div class="mh top"><button id="stB">閉じる</button><span id="stT">設定</span><button id="stR"></button></div>
+  <div class="stb" id="stBody"></div>
  </div>
+</div>
+
+<div class="lock" id="lock" hidden>
+  <p class="lkT" id="lkT">パスコードを入力</p>
+  <div class="lkD" id="lkD"><i></i><i></i><i></i><i></i></div>
+  <p class="lkE" id="lkE"></p>
+  <div class="pad" id="pad"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="x" id="lkX">キャンセル</button><button data-k="0">0</button><button data-k="b" aria-label="1文字消す">⌫</button></div>
 </div>
 
 <div class="modal" id="cf" role="alertdialog" aria-modal="true" aria-labelledby="cfT">
@@ -221,7 +257,7 @@ const API='https://www.googleapis.com/calendar/v3';
 const SCOPE='https://www.googleapis.com/auth/calendar';
 
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem('koyomi.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('koyomi.'+k,JSON.stringify(v))}catch(e){}}};
-let tok=ls.get('tok',null),labels=[],primary=null,evs=[],hol={},loaded='',view='month',sel=ymd(new Date()),editing=null,form={},theme=ls.get('theme',THM[0]);
+let tok=ls.get('tok',null),labels=[],primary=null,evs=[],hol={},loaded='',view='month',sel=ymd(new Date()),editing=null,form={},theme=ls.get('theme',THM[0]),cfg={mode:'auto',scroll:'h',fs:10,week:0,pass:'',...ls.get('cfg',{})},hidden=ls.get('hidden',[]),stStack=['main'],lockMode='',lockBuf='',lockFirst='';
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 
 // ---------- Google API ----------
@@ -252,12 +288,12 @@ async function loadLabels(){
  primary=items.find(c=>c.primary);
  labels=items.filter(c=>(c.description||'').includes(TAG)).map(c=>({id:c.id,name:c.summaryOverride||c.summary,color:c.backgroundColor,ord:+((c.description.split(TAG)[1]||'').trim().split(/\s/)[0])||99})).sort((a,b)=>a.ord-b.ord);
  if(primary)labels.push({id:primary.id,name:'メイン',color:primary.backgroundColor||'#9a98a3',ord:999,main:true});
- $('#who').textContent=primary?primary.id:'';if(primary)ls.set('hint',primary.id);
+ if(primary)ls.set('hint',primary.id);
 }
 async function setColor(id,color){await api('/users/me/calendarList/'+E(id)+q({colorRgbFormat:true}),{method:'PATCH',body:JSON.stringify({backgroundColor:color,foregroundColor:'#ffffff'})})}
 async function createLabel(name,color,ord){const c=await api('/calendars',{method:'POST',body:JSON.stringify({summary:name,description:TAG+' '+ord,timeZone:TZ})});await setColor(c.id,color);return c.id}
 
-function range(){if(view==='month'){const s=new Date(cur);s.setDate(1-s.getDay());const e=new Date(s);e.setDate(e.getDate()+42);return[ymd(s),ymd(e)]}return[sel,addD(sel,view==='week'?7:1)]}
+function range(){if(view==='month'){const s=new Date(cur);s.setDate(1-((cur.getDay()-cfg.week+7)%7));const e=new Date(s);e.setDate(e.getDate()+42);return[ymd(s),ymd(e)]}return[sel,addD(sel,view==='week'?7:1)]}
 async function loadEvents(force){
  const[a,b]=range(),key=a+b+labels.length;if(!force&&key===loaded)return;
  $('#ld').classList.add('on');
@@ -276,20 +312,20 @@ function norm(e,l){const allDay=!!e.start?.date;let date,days=[],start='',end=''
 
 // ---------- render ----------
 const lab=id=>labels.find(l=>l.id===id)||{name:'',color:'#9a98a3'};
-const dayEv=ds=>evs.filter(e=>e.days.includes(ds)).sort((x,y)=>(x.allDay===y.allDay?0:x.allDay?-1:1)||(x.allDay?0:x.start.localeCompare(y.start))||(labels.indexOf(lab(x.cal))-labels.indexOf(lab(y.cal)))||x.created.localeCompare(y.created));
+const dayEv=ds=>evs.filter(e=>e.days.includes(ds)&&!hidden.includes(e.cal)).sort((x,y)=>(x.allDay===y.allDay?0:x.allDay?-1:1)||(x.allDay?0:x.start.localeCompare(y.start))||(labels.indexOf(lab(x.cal))-labels.indexOf(lab(y.cal)))||x.created.localeCompare(y.created));
 const cls=d=>{const ds=ymd(d);return' d'+d.getDay()+(hol[ds]?' hol':'')+(ds===ymd(new Date())?' td':'')};
 function chip(e,full){const c=lab(e.cal).color;return`<span class="lb${e.allDay?'':' tm'}" style="background:${esc(c)};--lc:${esc(c)}">${esc((!e.allDay&&full?e.start+' ':'')+e.title)}</span>`}
 function render(){
  document.documentElement.style.setProperty('--theme',theme);document.body.style.setProperty('--theme',theme);document.querySelector('meta[name=theme-color]').content=theme;
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
- fit();const v=$('#view'),open=$('#sheet').classList.contains('on');v.classList.toggle('mo',view==='month');
+ fit();applyCfg();const v=$('#view'),open=$('#sheet').classList.contains('on');v.classList.toggle('mo',view==='month');
  if(view==='month'){
   $('#ttl').textContent=cur.getFullYear()+'.'+pad(cur.getMonth()+1);
-  const s=new Date(cur);s.setDate(1-s.getDay());const r=[];
+  const s=new Date(cur);s.setDate(1-((cur.getDay()-cfg.week+7)%7));const r=[];
   for(let i=0;i<42;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i);if(i===35&&d.getMonth()!==cur.getMonth())break;
    const ds=ymd(d),ev=dayEv(ds),max=5;
    r.push(`<button class="c${cls(d)}${d.getMonth()!==cur.getMonth()?' out':''}${open&&ds===sel?' sel':''}" data-d="${ds}" aria-label="${d.getMonth()+1}月${d.getDate()}日 予定${ev.length}件"><span class="n">${d.getDate()}</span>${ev.slice(0,max).map(e=>chip(e)).join('')}${ev.length>max?`<span class="more">ほか${ev.length-max}件</span>`:''}</button>`)}
-  v.innerHTML=`<div class="wk">${WD.map((w,i)=>`<span class="s${i}">${w}</span>`).join('')}</div><div class="grid">${r.join('')}</div>`;
+  const wo=[0,1,2,3,4,5,6].map(i=>(i+cfg.week)%7);v.innerHTML=`<div class="wk">${wo.map(i=>`<span class="s${i}">${WD[i]}</span>`).join('')}</div><div class="grid${anim?' in-'+anim:''}">${r.join('')}</div>`;anim='';
  }else{
   const n=view==='week'?7:1,s=pd(sel);
   $('#ttl').textContent=s.getFullYear()+'.'+pad(s.getMonth()+1)+(view==='day'?'.'+pad(s.getDate()):'');
@@ -328,8 +364,74 @@ async function delEd(){if(!editing||!await ask(`「${editing.title}」を削除�
  try{await api('/calendars/'+E(editing.cal)+'/events/'+E(editing.id),{method:'DELETE'});$('#ed').classList.remove('on');toast('削除しました');await loadEvents(true)}catch(e){if(e.message!=='auth')toast('削除できませんでした')}}
 
 // ---------- settings ----------
-function drawSt(){$('#cEmpty').hidden=labels.some(l=>!l.main);$('#thm').innerHTML=THM.map(c=>`<button class="swc" data-t="${c}" aria-pressed="${c===theme}" aria-label="テーマ色" style="background:${c}"></button>`).join('');
- $('#cl').innerHTML=labels.map((l,i)=>`<div class="crow"><div class="fs" style="padding:0;border:0"><input type="text" data-cn="${i}" value="${esc(l.name)}" aria-label="ラベル名" ${l.main?'disabled':''}></div>${l.main?'<span class="x">Google</span>':`<button class="x" data-cx="${i}">削除</button>`}<div class="sws">${PAL.map(p=>`<button class="swc" data-ci="${i}" data-cp="${p}" aria-pressed="${p.toLowerCase()===String(l.color).toLowerCase()}" aria-label="色" style="background:${p}"></button>`).join('')}</div></div>`).join('')}
+
+// ---------- settings ----------
+let anim='';
+function applyCfg(){const r=document.documentElement;if(cfg.mode==='auto')delete r.dataset.theme;else r.dataset.theme=cfg.mode;r.style.setProperty('--fs',cfg.fs+'px')}
+function saveCfg(){ls.set('cfg',cfg);applyCfg()}
+const MODES={auto:'iPhoneに合わせる',light:'ライト',dark:'ダーク'},SCR={h:'横スクロール',v:'縦スクロール'},WKS=['日曜日','月曜日'];
+const chev='<span class="ch">›</span>',ck='<span class="ck">✓</span>',noCk='<span class="ck"></span>';
+const srow=(l,v,a,c=true)=>`<button class="srow" ${a}><span class="sl">${l}</span><span class="sv">${v}${c?chev:''}</span></button>`;
+const pick=(cur,opts,key)=>`<div class="grp">${opts.map(([v,t])=>`<button class="srow" data-set="${key}" data-val="${esc(v)}"><span class="sl">${esc(t)}</span>${String(cur)===String(v)?ck:noCk}</button>`).join('')}</div>`;
+function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');$('#stB').textContent=stStack.length>1?'‹ 戻る':'閉じる';$('#stR').textContent='';let t='設定',x='';
+ if(pg==='main'){
+  x=`<div class="gh">全体</div><div class="grp">${srow('カレンダー設定','','data-go="cal"')}${srow('テーマカラー',`<span class="sq" style="background:${esc(theme)}"></span>`,'data-go="theme"')}${srow('パスコードロック',cfg.pass?'ON':'OFF','data-go="pass"')}${srow('ダークモード',MODES[cfg.mode],'data-go="mode"')}</div>
+  <div class="gh">カレンダー表示</div><div class="grp">${srow('月カレンダー',SCR[cfg.scroll],'data-go="scroll"')}${srow('予定・日付の文字サイズ',cfg.fs+'pt','data-go="fs"')}${srow('週の開始日',WKS[cfg.week],'data-go="week"')}</div>
+  <div class="gh">アカウント</div><div class="grp"><div class="srow"><span class="sl" style="font-size:14px">${esc(primary?primary.id:'')}</span></div><button class="srow red" id="logout">ログアウト</button></div>`}
+ else if(pg==='cal'){t='カレンダー設定';
+  x=`<div class="gh">チェックを外したカレンダーは表示されません。名前を押すと編集できます。</div><div class="grp">${labels.map((l,i)=>`<div class="srow"><button class="sl" data-le="${i}" style="text-align:left"><span class="dot" style="background:${esc(l.color)}"></span>${esc(l.name)}</button><button data-lv="${esc(l.id)}" aria-label="${esc(l.name)}を表示" style="padding:8px">${hidden.includes(l.id)?noCk:ck}</button></div>`).join('')}<div class="srow"><span class="sl"><span class="dot" style="background:var(--sun)"></span>日本の祝日</span><span class="sv">日付の色だけ変更</span></div></div>
+  <div class="grp">${'<button class="srow center" data-go="newcal">カレンダー作成</button>'}</div>`}
+ else if(pg==='newcal'||pg.startsWith('lab:')){const i=pg.startsWith('lab:')?+pg.slice(4):-1,l=i>=0?labels[i]:null;t=l?'カレンダーの編集':'カレンダー作成';
+  const col=l?l.color:(stDraftColor||PAL[labels.filter(x=>!x.main).length%PAL.length]);
+  x=`<div class="gh">名前</div><div class="grp"><div class="srow"><input type="text" id="lbN" value="${esc(l?l.name:'')}" placeholder="例：バイト" ${l&&l.main?'disabled':''} autocomplete="off"></div></div>
+  <div class="gh">色</div><div class="grp"><div class="swwrap">${PAL.map(p=>`<button class="swc" data-pc="${p}" aria-pressed="${p.toLowerCase()===String(col).toLowerCase()}" aria-label="色" style="background:${p}"></button>`).join('')}</div></div>
+  ${l?(l.main?'<div class="gh">Googleのメインカレンダーなので、名前の変更と削除はできません。</div>':'<div class="grp"><button class="srow red" id="lbDel">このカレンダーを削除</button></div>'):''}`;
+  $('#stR').textContent='保存';stEdit={i,color:col}}
+ else if(pg==='theme'){t='テーマカラー';x=`<div class="grp">${THM.map(c=>`<button class="srow" data-set="theme" data-val="${c}"><span class="sl"><span class="sq" style="background:${c}"></span></span>${c===theme?ck:noCk}</button>`).join('')}</div>`}
+ else if(pg==='pass'){t='パスコードロック';x=`<div class="grp"><div class="srow"><span class="sl">パスコードロック</span><button class="tg" id="passTg" role="switch" aria-checked="${!!cfg.pass}"></button></div>${cfg.pass?'<button class="srow" id="passCh"><span class="sl">パスコードを変更</span>'+chev+'</button>':''}</div><div class="gh">アプリを開いたときに、4桁のパスコードを聞きます。パスコードはこの端末にだけ保存されます。</div>`}
+ else if(pg==='mode'){t='ダークモード';x=pick(cfg.mode,Object.entries(MODES),'mode')}
+ else if(pg==='scroll'){t='月カレンダー';x=pick(cfg.scroll,Object.entries(SCR),'scroll')+'<div class="gh">横スクロール：左右にスワイプで月を切り替え／縦スクロール：上下にスワイプで切り替え</div>'}
+ else if(pg==='fs'){t='予定・日付の文字サイズ';x=pick(cfg.fs,[8,9,10,11,12,13].map(n=>[n,n+'pt']),'fs')}
+ else if(pg==='week'){t='週の開始日';x=pick(cfg.week,[[0,'日曜日'],[1,'月曜日']],'week')}
+ $('#stT').textContent=t;b.innerHTML=x;b.scrollTop=0}
+let stEdit=null,stDraftColor='';
+$('#stB').onclick=()=>{if(stStack.length>1){stStack.pop();stDraftColor='';drawSt()}else $('#st').classList.remove('on')};
+$('#stR').onclick=async()=>{if(!stEdit)return;const name=($('#lbN')?.value||'').trim(),i=stEdit.i,l=i>=0?labels[i]:null;
+ if(!l&&!name){$('#lbN').focus();toast('名前を入れてください');return}
+ $('#stR').disabled=true;
+ try{if(!l){const n=labels.filter(x=>!x.main).length;await createLabel(name,stEdit.color,n+1);toast('「'+name+'」を作成しました')}
+  else{if(!l.main&&name&&name!==l.name)await api('/calendars/'+E(l.id),{method:'PATCH',body:JSON.stringify({summary:name})});if(String(stEdit.color).toLowerCase()!==String(l.color).toLowerCase())await setColor(l.id,stEdit.color);toast('保存しました')}
+  await loadLabels();stStack.pop();stDraftColor='';drawSt();loaded='';loadEvents(true)}
+ catch(e){if(e.message!=='auth')toast('保存できませんでした')}
+ $('#stR').disabled=false};
+$('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.go){stStack.push(d.go);drawSt();return}
+ if(d.le!==undefined){stStack.push('lab:'+d.le);drawSt();return}
+ if(d.lv){hidden=hidden.includes(d.lv)?hidden.filter(x=>x!==d.lv):[...hidden,d.lv];ls.set('hidden',hidden);drawSt();render();return}
+ if(d.pc){stEdit.color=d.pc;stDraftColor=d.pc;document.querySelectorAll('[data-pc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pc===d.pc));return}
+ if(d.set){const v=d.val;if(d.set==='theme'){theme=v;ls.set('theme',theme)}else{cfg[d.set]=['fs','week'].includes(d.set)?+v:v;saveCfg()}if(d.set==='week'){loaded=''}drawSt();render();if(d.set==='week')loadEvents();return}
+ if(t.id==='logout'){try{tok&&fetch('https://oauth2.googleapis.com/revoke?token='+E(tok.t),{method:'POST',mode:'no-cors'})}catch(e){}tok=null;ls.set('tok',null);ls.set('was',0);ls.set('hint','');evs=[];labels=[];$('#st').classList.remove('on');cover('login','ログアウトしました。');render();return}
+ if(t.id==='lbDel'){const l=labels[stEdit.i];if(!await ask(`「${l.name}」を削除しますか？ このカレンダーの予定もすべて削除されます。`))return;
+  try{await api('/calendars/'+E(l.id),{method:'DELETE'});await loadLabels();stStack.pop();drawSt();loaded='';await loadEvents(true);toast('削除しました')}catch(e){if(e.message!=='auth')toast('削除できませんでした')}return}
+ if(t.id==='passTg'){if(cfg.pass){cfg.pass='';saveCfg();drawSt();toast('パスコードロックをオフにしました')}else openLock('set');return}
+ if(t.id==='passCh'){openLock('set');return}
+});
+
+// ---------- passcode ----------
+async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('koyomi:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function lockDraw(){document.querySelectorAll('#lkD i').forEach((d,i)=>d.classList.toggle('on',i<lockBuf.length))}
+function openLock(mode){lockMode=mode;lockBuf='';lockFirst='';$('#lkE').textContent='';$('#lkT').textContent=mode==='set'?'新しいパスコードを入力':'パスコードを入力';$('#lkX').style.visibility=mode==='set'?'visible':'hidden';lockDraw();$('#lock').hidden=false}
+async function lockKey(k){if(k==='x'){$('#lock').hidden=true;return}if(k==='b'){lockBuf=lockBuf.slice(0,-1);lockDraw();return}
+ if(lockBuf.length>=4)return;lockBuf+=k;lockDraw();if(lockBuf.length<4)return;
+ const code=lockBuf;lockBuf='';await new Promise(r=>setTimeout(r,150));
+ if(lockMode==='unlock'){if(await hash(code)===cfg.pass){$('#lock').hidden=true}else{$('#lkE').textContent='パスコードが違います';$('#lkD').classList.remove('shake');void $('#lkD').offsetWidth;$('#lkD').classList.add('shake')}}
+ else if(!lockFirst){lockFirst=code;$('#lkT').textContent='もう一度入力してください'}
+ else if(code===lockFirst){cfg.pass=await hash(code);saveCfg();$('#lock').hidden=true;drawSt();toast('パスコードを設定しました')}
+ else{lockFirst='';$('#lkT').textContent='新しいパスコードを入力';$('#lkE').textContent='一致しませんでした。最初からやり直してください'}
+ lockDraw()}
+$('#pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)lockKey(b.dataset.k)});
+let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(cfg.pass&&hiddenAt&&Date.now()-hiddenAt>30000&&$('#lock').hidden)openLock('unlock')});
+if(cfg.pass)openLock('unlock');
 const timers={};function later(k,f){clearTimeout(timers[k]);timers[k]=setTimeout(()=>f().catch(e=>{if(e.message!=='auth')toast('保存できませんでした')}),700)}
 
 // ---------- screens ----------
@@ -349,30 +451,23 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
  if(d.add){openEd(null,d.add);return}
  if(d.v){view=d.v;if(view==='month'){const x=pd(sel);cur=new Date(x.getFullYear(),x.getMonth(),1)}else if($('#sheet').classList.contains('on'))closeSheet();render();loadEvents();$('#main').scrollTop=0;return}
  if(d.c){form.cal=d.c;drawEd();return}
- if(d.t){theme=d.t;ls.set('theme',theme);drawSt();render();return}
- if(d.cp){const l=labels[+d.ci];l.color=d.cp;drawSt();render();later('c'+l.id,()=>setColor(l.id,d.cp));return}
- if(d.cx){const l=labels[+d.cx];if(!await ask(`ラベル「${l.name}」を削除しますか？ このラベルのGoogleカレンダーと、中の予定もすべて削除されます。`))return;
-  try{await api('/calendars/'+E(l.id),{method:'DELETE'});labels.splice(+d.cx,1);drawSt();loaded='';await loadEvents(true)}catch(e){if(e.message!=='auth')toast('削除できませんでした')}return}
-});
-document.addEventListener('input',ev=>{const i=ev.target.dataset?.cn;if(i===undefined)return;const l=labels[+i],v=ev.target.value.trim();if(!v)return;l.name=v;render();
- later('n'+l.id,()=>api('/calendars/'+E(l.id),{method:'PATCH',body:JSON.stringify({summary:v})}))});
+   });
 $('#fA').onclick=()=>{form.allDay=!form.allDay;drawEd()};$('#fD').addEventListener('change',()=>{if(($('#fD2').value||'')<$('#fD').value)$('#fD2').value=$('#fD').value});
 $('#edX').onclick=()=>$('#ed').classList.remove('on');$('#edS').onclick=saveEd;$('#edD').onclick=delEd;
-$('#gear').onclick=()=>{drawSt();$('#st').classList.add('on')};$('#stX').onclick=()=>$('#st').classList.remove('on');
-$('#cForm').onsubmit=async ev=>{ev.preventDefault();const name=$('#cNew').value.trim();if(!name){$('#cNew').focus();return}const n=labels.filter(l=>!l.main).length;try{$('#cAdd').disabled=true;await createLabel(name,PAL[n%PAL.length],n+1);$('#cNew').value='';await loadLabels();drawSt();render();toast('「'+name+'」を追加しました')}catch(e){if(e.message!=='auth')toast('追加できませんでした')}$('#cAdd').disabled=false};
-$('#logout').onclick=()=>{try{tok&&fetch('https://oauth2.googleapis.com/revoke?token='+E(tok.t),{method:'POST',mode:'no-cors'})}catch(e){}tok=null;ls.set('tok',null);ls.set('was',0);ls.set('hint','');evs=[];labels=[];$('#st').classList.remove('on');cover('login','ログアウトしました。');render()};
+$('#gear').onclick=()=>{stStack=['main'];drawSt();$('#st').classList.add('on')};
 $('#login').onclick=()=>login(false);
 $('#shX').onclick=closeSheet;$('#fab').onclick=()=>openEd(null,sel);
 $('#tdy').onclick=()=>{const t=new Date();sel=ymd(t);cur=new Date(t.getFullYear(),t.getMonth(),1);render();loadEvents()};
-function step(k){if(view==='month'){cur=new Date(cur.getFullYear(),cur.getMonth()+k,1);if($('#sheet').classList.contains('on'))closeSheet()}else sel=addD(sel,k*(view==='week'?7:1));render();loadEvents()}
+function step(k){if(view==='month'){anim=cfg.scroll==='v'?(k>0?'u':'d'):(k>0?'l':'r');cur=new Date(cur.getFullYear(),cur.getMonth()+k,1);if($('#sheet').classList.contains('on'))closeSheet()}else sel=addD(sel,k*(view==='week'?7:1));render();loadEvents()}
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 let sx=0,sy=0;const m=$('#main');m.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
-m.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1)},{passive:true});
+m.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;const vmode=cfg.scroll==='v'&&view==='month'&&!$('#sheet').classList.contains('on');
+ if(vmode){if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.5)step(dy<0?1:-1)}else if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1)},{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')['#ed','#st'].forEach(s=>$(s).classList.remove('on'))});
 ['#ed','#st'].forEach(s=>$(s).addEventListener('click',e=>{if(e.target===$(s))$(s).classList.remove('on')}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok&&labels.length){loaded='';loadEvents(true)}});
 
-const fit=()=>{const v=$('#main').clientHeight;if(v>0)document.documentElement.style.setProperty('--mh',v+'px')};fit();const mro=new ResizeObserver(fit);mro.observe($('#main'));addEventListener('resize',fit);addEventListener('pageshow',fit);const unscroll=()=>{if(scrollY||document.documentElement.scrollTop||document.body.scrollTop){scrollTo(0,0);document.body.scrollTop=0}};addEventListener('focusout',()=>setTimeout(()=>{unscroll();fit()},80));addEventListener('scroll',unscroll);window.visualViewport?.addEventListener('resize',()=>{if(!document.activeElement?.matches('input,textarea,select'))unscroll();fit()});
+const fit=()=>{const v=$('#main').clientHeight,r=document.documentElement;if(v>0)r.style.setProperty('--mh',v+'px');r.style.setProperty('--hh',document.querySelector('header').getBoundingClientRect().bottom+'px')};fit();const mro=new ResizeObserver(fit);mro.observe($('#main'));addEventListener('resize',fit);addEventListener('pageshow',fit);const unscroll=()=>{if(scrollY||document.documentElement.scrollTop||document.body.scrollTop){scrollTo(0,0);document.body.scrollTop=0}};addEventListener('focusout',()=>setTimeout(()=>{unscroll();fit()},80));addEventListener('scroll',unscroll);window.visualViewport?.addEventListener('resize',()=>{if(!document.activeElement?.matches('input,textarea,select'))unscroll();fit()});
 render();
 const back=takeHash();let triedSilent=false;try{triedSilent=sessionStorage.getItem('koyomi.silent')==='1'}catch(e){}
 if(!CLIENT_ID||CLIENT_ID.includes('ここに'))cover('setup','まだ準備中です。');
