@@ -115,7 +115,7 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .row select{border:0;background:none;color:var(--mute);font-size:15px;text-align:right;text-align-last:right;min-height:40px;padding-right:2px}
 .dt{display:flex;gap:6px;justify-content:flex-end}
 .dt input{border:0;background:var(--dim);color:var(--ink);border-radius:7px;padding:4px 9px;font-size:15px;min-height:32px}
-.dotsrow{padding:6px 16px 8px 15px}.dots{display:flex;flex-wrap:wrap;gap:10px;padding:3px}
+.lpick{position:absolute;inset:0;z-index:3;background:light-dark(#f2f2f7,#000);overflow-y:auto;border-radius:inherit}.lpick[hidden]{display:none}.card.ios{position:relative}.dotsrow{padding:6px 16px 8px 15px}.dots{display:flex;flex-wrap:wrap;gap:10px;padding:3px}
 .dotb{width:34px;height:34px;border-radius:50%;color:#fff;font-weight:600;font-size:14px;display:grid;place-items:center;flex:none}
 .dotb[aria-pressed=true]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
 .dotb:disabled{opacity:.4}
@@ -203,10 +203,10 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 <div class="modal" id="ed" role="dialog" aria-modal="true" aria-label="予定">
  <div class="card ios">
   <div class="mh"><button id="edX">キャンセル</button><span id="edT">予定の追加</span><button id="edS">保存</button></div>
+  <div class="lpick" id="lp" hidden><div class="mh"><button id="lpB">‹ 戻る</button><span>ラベル</span><span></span></div><div class="grp" id="fC" style="margin-top:20px"></div></div>
   <div class="grp">
    <div class="row"><input type="text" id="fT" placeholder="タイトル" autocomplete="off" aria-label="タイトル"></div>
-   <div class="row"><span class="rl">ラベル</span><span class="rv"><span class="dot" id="fCd"></span><span id="fCn"></span></span></div>
-   <div class="row dotsrow"><div class="dots" id="fC"></div></div>
+   <button class="row" id="fCb" style="width:100%;text-align:left"><span class="rl">ラベル</span><span class="rv"><span class="dot" id="fCd"></span><span id="fCn"></span><span class="ch" style="font-size:18px;margin-left:2px">›</span></span></button>
   </div>
   <p class="hint ih" id="fCh" hidden>くり返し予定のラベルは、Googleカレンダーで変更してください。</p>
   <div class="grp">
@@ -354,10 +354,11 @@ function closeSheet(){$('#sheet').classList.remove('on');$('#main').style.paddin
 // ---------- editor ----------
 function openEd(e,ds){editing=e||null;form=e?{...e}:{title:'',date:ds||sel,endDate:ds||sel,allDay:true,start:'10:00',end:'11:00',cal:labels[0]?.id,memo:''};
  $('#edT').textContent=e?'予定の編集':'予定の追加';$('#fT').value=form.title;$('#fD').value=form.date;$('#fD2').value=form.endDate||form.date;$('#fS').value=form.start||'10:00';$('#fE').value=form.end||'11:00';$('#fR').value='';$('#fM').value=form.memo||'';
- const inst=!!(e&&e.rec);$('#fR').disabled=!!e;$('#fRh').hidden=!inst;$('#fCh').hidden=!inst;$('#edDg').hidden=!e;drawEd();$('#ed').classList.add('on')}
+ const inst=!!(e&&e.rec);$('#fR').disabled=!!e;$('#fRh').hidden=!inst;$('#fCh').hidden=!inst;$('#edDg').hidden=!e;$('#lp').hidden=true;drawEd();$('#ed').classList.add('on')}
 function drawEd(){$('#fA').setAttribute('aria-checked',!!form.allDay);$('#fS').hidden=$('#fE').hidden=!!form.allDay;const lock=!!(editing&&editing.rec),cl=lab(form.cal);
  $('#fCn').textContent=cl.name;$('#fCd').style.background=cl.color;
- $('#fC').innerHTML=labels.map(l=>{const on=l.id===form.cal;return`<button class="dotb" data-c="${esc(l.id)}" aria-pressed="${on}" aria-label="${esc(l.name)}" ${lock?'disabled':''} style="background:${esc(l.color)}">${on?'✓':esc([...l.name][0]||'')}</button>`}).join('')}
+ $('#fCb').disabled=lock;$('#fCb').querySelector('.ch').style.visibility=lock?'hidden':'';
+ $('#fC').innerHTML=labels.map(l=>`<button class="srow" data-c="${esc(l.id)}"><span class="sl"><span class="dot" style="background:${esc(l.color)}"></span>${esc(l.name)}</span>${l.id===form.cal?'<span class="ck">✓</span>':'<span class="ck"></span>'}</button>`).join('')}
 function body(){const t=$('#fT').value.trim(),d=$('#fD').value||sel,d2=($('#fD2').value||d)<d?d:($('#fD2').value||d),b={summary:t,description:$('#fM').value.trim()};
  if(form.allDay){b.start={date:d};b.end={date:addD(d2,1)}}
  else{let s=$('#fS').value||'10:00',f=$('#fE').value||s;let ed=d2;if(d2+f<=d+s){const x=new Date(pd(d).getTime());const[h,m]=s.split(':').map(Number);x.setHours(h+1,m);f=hm(x);ed=ymd(x)}
@@ -500,8 +501,9 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
  if(d.e){openEd(evs.find(x=>x.id===d.e));return}
  if(d.add){openEd(null,d.add);return}
  if(d.v){view=d.v;if(view==='7d')sel=ymd(new Date());if(view==='month'){const x=pd(sel);cur=new Date(x.getFullYear(),x.getMonth(),1)}else if($('#sheet').classList.contains('on'))closeSheet();render();loadEvents();$('#main').scrollTop=0;return}
- if(d.c){form.cal=d.c;drawEd();return}
+ if(d.c){form.cal=d.c;drawEd();$('#lp').hidden=true;return}
    });
+$('#fCb').onclick=()=>{$('#lp').hidden=false;$('#lp').scrollTop=0};$('#lpB').onclick=()=>{$('#lp').hidden=true};
 $('#fA').onclick=()=>{form.allDay=!form.allDay;drawEd()};$('#fD').addEventListener('change',()=>{if(($('#fD2').value||'')<$('#fD').value)$('#fD2').value=$('#fD').value});
 $('#edX').onclick=()=>$('#ed').classList.remove('on');$('#edS').onclick=saveEd;$('#edD').onclick=delEd;
 $('#gear').onclick=()=>{stStack=['main'];drawSt();$('#st').classList.add('on')};
