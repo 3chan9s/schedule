@@ -16,12 +16,11 @@
 /* ===== 設定：Google Cloud で作った「クライアントID」をここに貼り付けてください ===== */
 const CLIENT_ID = '53742825271-ph85eggk7irq8gb1td9bvbtvsh93lkf7.apps.googleusercontent.com';
 </script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#faf7f5,#17181d);--paper:light-dark(#fffdfb,#1f2027);--ink:light-dark(#2b2b33,#ecebf2);--mute:light-dark(#9a98a3,#7d7b88);--line:light-dark(#e6e1de,#30313a);--dim:light-dark(#f1eeec,#1a1b20);--theme:#8e9ab8;--sun:#e0525e;--sat:#5a6fd6}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%}
+html,body{height:100%}body{height:100dvh}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -62,7 +61,7 @@ header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.03em;display:f
 .hn{font-size:11px;color:var(--sun)}
 .empty{color:var(--mute);font-size:12px;padding:2px}
 .sheet{position:absolute;left:0;right:0;bottom:62px;height:40%;background:var(--paper);box-shadow:0 -6px 24px #0002;transform:translateY(130%);transition:transform .25s ease;display:flex;flex-direction:column;z-index:5}
-.sheet.on{transform:none}
+.sheet{visibility:hidden}.sheet.on{transform:none;visibility:visible}
 .sh{background:var(--theme);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:2px 4px 2px 14px;font-size:15px;font-weight:700}
 .items{overflow-y:auto;flex:1}
 .it{display:grid;grid-template-columns:14px 44px 1fr;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);min-height:48px}
@@ -218,11 +217,11 @@ const API='https://www.googleapis.com/calendar/v3';
 const SCOPE='https://www.googleapis.com/auth/calendar';
 
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem('koyomi.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('koyomi.'+k,JSON.stringify(v))}catch(e){}}};
-let tok=ls.get('tok',null),tc=null,labels=[],primary=null,evs=[],hol={},loaded='',view='month',sel=ymd(new Date()),editing=null,form={},theme=ls.get('theme',THM[0]);
+let tok=ls.get('tok',null),labels=[],primary=null,evs=[],hol={},loaded='',view='month',sel=ymd(new Date()),editing=null,form={},theme=ls.get('theme',THM[0]);
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 
 // ---------- Google API ----------
-function needLogin(msg){tok=null;ls.set('tok',null);cover('login',msg||'ログインの有効期限が切れました。もう一度ログインしてください。')}
+function needLogin(msg){tok=null;ls.set('tok',null);let t=false;try{t=sessionStorage.getItem('koyomi.silent')==='1'}catch(e){}if(ls.get('was',0)&&!t){cover('login','ログインしています…');$('#login').hidden=true;login(true);return}cover('login',msg||'ログインの有効期限が切れました。もう一度ログインしてください。')}
 async function api(path,opt={}){
  if(!tok||tok.exp<Date.now()){needLogin();throw new Error('auth')}
  const r=await fetch(API+path,{...opt,headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}});
@@ -234,9 +233,14 @@ async function api(path,opt={}){
 const q=o=>'?'+new URLSearchParams(o).toString();
 const E=encodeURIComponent;
 
-function initTC(){if(tc||!window.google?.accounts?.oauth2)return!!tc;
- tc=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:r=>{if(r.error){toast('ログインできませんでした');return}tok={t:r.access_token,exp:Date.now()+(r.expires_in-120)*1000};ls.set('tok',tok);ls.set('was',1);start()}});return true}
-function login(){if(!initTC()){toast('読み込み中です。少し待ってからもう一度押してください');return}tc.requestAccessToken({prompt:ls.get('was',0)?'':'consent'})}
+const REDIR=location.origin+location.pathname.replace(/index\.html$/,'');
+function login(silent){const st=Math.random().toString(36).slice(2);try{sessionStorage.setItem('koyomi.st',st);if(silent)sessionStorage.setItem('koyomi.silent','1')}catch(e){}
+ const o={client_id:CLIENT_ID,redirect_uri:REDIR,response_type:'token',scope:SCOPE,include_granted_scopes:'true',state:st};const hint=ls.get('hint','');if(hint)o.login_hint=hint;if(silent)o.prompt='none';
+ location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(o)}
+function takeHash(){if(!/access_token=|error=/.test(location.hash))return null;const p=new URLSearchParams(location.hash.slice(1));history.replaceState(null,'',REDIR);
+ let st='';try{st=sessionStorage.getItem('koyomi.st')||''}catch(e){}
+ if(p.get('access_token')&&p.get('state')===st){tok={t:p.get('access_token'),exp:Date.now()+((+p.get('expires_in')||3600)-120)*1000};ls.set('tok',tok);ls.set('was',1);try{sessionStorage.removeItem('koyomi.silent')}catch(e){}return'ok'}
+ return p.get('error')||'error'}
 
 async function loadLabels(){
  const j=await api('/users/me/calendarList'+q({maxResults:250}));
@@ -244,7 +248,7 @@ async function loadLabels(){
  primary=items.find(c=>c.primary);
  labels=items.filter(c=>(c.description||'').includes(TAG)).map(c=>({id:c.id,name:c.summaryOverride||c.summary,color:c.backgroundColor,ord:+((c.description.split(TAG)[1]||'').trim().split(/\s/)[0])||99})).sort((a,b)=>a.ord-b.ord);
  if(primary)labels.push({id:primary.id,name:'メイン',color:primary.backgroundColor||'#9a98a3',ord:999,main:true});
- $('#who').textContent=primary?primary.id:'';
+ $('#who').textContent=primary?primary.id:'';if(primary)ls.set('hint',primary.id);
 }
 async function setColor(id,color){await api('/users/me/calendarList/'+E(id)+q({colorRgbFormat:true}),{method:'PATCH',body:JSON.stringify({backgroundColor:color,foregroundColor:'#ffffff'})})}
 async function createLabel(name,color,ord){const c=await api('/calendars',{method:'POST',body:JSON.stringify({summary:name,description:TAG+' '+ord,timeZone:TZ})});await setColor(c.id,color);return c.id}
@@ -352,8 +356,8 @@ $('#fA').onclick=()=>{form.allDay=!form.allDay;drawEd()};$('#fD').addEventListen
 $('#edX').onclick=()=>$('#ed').classList.remove('on');$('#edS').onclick=saveEd;$('#edD').onclick=delEd;
 $('#gear').onclick=()=>{drawSt();$('#st').classList.add('on')};$('#stX').onclick=()=>$('#st').classList.remove('on');
 $('#cAdd').onclick=async()=>{const n=labels.filter(l=>!l.main).length;try{$('#cAdd').disabled=true;await createLabel('新しいラベル',PAL[n%PAL.length],n+1);await loadLabels();drawSt();render()}catch(e){if(e.message!=='auth')toast('追加できませんでした')}$('#cAdd').disabled=false};
-$('#logout').onclick=()=>{try{tok&&google.accounts.oauth2.revoke(tok.t)}catch(e){}tok=null;ls.set('tok',null);ls.set('was',0);evs=[];labels=[];$('#st').classList.remove('on');cover('login','ログアウトしました。');render()};
-$('#login').onclick=login;
+$('#logout').onclick=()=>{try{tok&&fetch('https://oauth2.googleapis.com/revoke?token='+E(tok.t),{method:'POST',mode:'no-cors'})}catch(e){}tok=null;ls.set('tok',null);ls.set('was',0);ls.set('hint','');evs=[];labels=[];$('#st').classList.remove('on');cover('login','ログアウトしました。');render()};
+$('#login').onclick=()=>login(false);
 $('#mkLabels').onclick=async()=>{const b=$('#mkLabels');b.disabled=true;b.textContent='作成中…';
  try{for(let i=0;i<DEF.length;i++)await createLabel(DEF[i][0],DEF[i][1],i+1);await start()}catch(e){if(e.message!=='auth')toast('作成できませんでした：'+e.message)}b.disabled=false;b.textContent='ラベルを作ってはじめる'};
 $('#shX').onclick=closeSheet;$('#fab').onclick=()=>openEd(null,sel);
@@ -368,9 +372,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok&&labe
 
 const fit=()=>document.documentElement.style.setProperty('--mh',$('#main').getBoundingClientRect().height+'px');fit();addEventListener('resize',fit);
 render();
+const back=takeHash();let triedSilent=false;try{triedSilent=sessionStorage.getItem('koyomi.silent')==='1'}catch(e){}
 if(!CLIENT_ID||CLIENT_ID.includes('ここに'))cover('setup','まだ準備中です。');
 else if(tok&&tok.exp>Date.now())start();
-else cover('login',ls.get('was',0)?'もう一度ログインしてください（安全のため1時間ごとに必要です）。':null);
+else if(back&&back!=='ok'){try{sessionStorage.removeItem('koyomi.silent')}catch(e){}cover('login',back==='access_denied'?'ログインがキャンセルされました。':'もう一度ログインしてください。')}
+else if(ls.get('was',0)&&!triedSilent){cover('login','ログインしています…');$('#login').hidden=true;login(true)}
+else cover('login',null);
 }
 </script>
 </body>
