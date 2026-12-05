@@ -23,7 +23,7 @@ const CLIENT_ID = '53742825271-ph85eggk7irq8gb1td9bvbtvsh93lkf7.apps.googleuserc
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{background:var(--theme)}
-html,body{height:100%}body{height:100dvh}
+html,body{position:fixed;inset:0;height:auto;overflow:hidden;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -372,7 +372,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')['#ed','#st'].forEac
 ['#ed','#st'].forEach(s=>$(s).addEventListener('click',e=>{if(e.target===$(s))$(s).classList.remove('on')}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok&&labels.length){loaded='';loadEvents(true)}});
 
-const fit=()=>{const v=$('#main').clientHeight;if(v>0)document.documentElement.style.setProperty('--mh',v+'px')};fit();const mro=new ResizeObserver(fit);mro.observe($('#main'));addEventListener('resize',fit);addEventListener('pageshow',fit);
+const fit=()=>{const v=$('#main').clientHeight;if(v>0)document.documentElement.style.setProperty('--mh',v+'px')};fit();const mro=new ResizeObserver(fit);mro.observe($('#main'));addEventListener('resize',fit);addEventListener('pageshow',fit);const unscroll=()=>{if(scrollY||document.documentElement.scrollTop||document.body.scrollTop){scrollTo(0,0);document.body.scrollTop=0}};addEventListener('focusout',()=>setTimeout(()=>{unscroll();fit()},80));addEventListener('scroll',unscroll);window.visualViewport?.addEventListener('resize',()=>{if(!document.activeElement?.matches('input,textarea,select'))unscroll();fit()});
 render();
 const back=takeHash();let triedSilent=false;try{triedSilent=sessionStorage.getItem('koyomi.silent')==='1'}catch(e){}
 if(!CLIENT_ID||CLIENT_ID.includes('ここに'))cover('setup','まだ準備中です。');
