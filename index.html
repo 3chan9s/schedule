@@ -282,7 +282,7 @@ function chip(e,full){const c=lab(e.cal).color;return`<span class="lb${e.allDay?
 function render(){
  document.documentElement.style.setProperty('--theme',theme);document.body.style.setProperty('--theme',theme);document.querySelector('meta[name=theme-color]').content=theme;
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
- const v=$('#view'),open=$('#sheet').classList.contains('on');v.classList.toggle('mo',view==='month');
+ fit();const v=$('#view'),open=$('#sheet').classList.contains('on');v.classList.toggle('mo',view==='month');
  if(view==='month'){
   $('#ttl').textContent=cur.getFullYear()+'.'+pad(cur.getMonth()+1);
   const s=new Date(cur);s.setDate(1-s.getDay());const r=[];
@@ -372,7 +372,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')['#ed','#st'].forEac
 ['#ed','#st'].forEach(s=>$(s).addEventListener('click',e=>{if(e.target===$(s))$(s).classList.remove('on')}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok&&labels.length){loaded='';loadEvents(true)}});
 
-const fit=()=>document.documentElement.style.setProperty('--mh',$('#main').getBoundingClientRect().height+'px');fit();addEventListener('resize',fit);
+const fit=()=>{const v=$('#main').clientHeight;if(v>0)document.documentElement.style.setProperty('--mh',v+'px')};fit();const mro=new ResizeObserver(fit);mro.observe($('#main'));addEventListener('resize',fit);addEventListener('pageshow',fit);
 render();
 const back=takeHash();let triedSilent=false;try{triedSilent=sessionStorage.getItem('koyomi.silent')==='1'}catch(e){}
 if(!CLIENT_ID||CLIENT_ID.includes('ここに'))cover('setup','まだ準備中です。');
