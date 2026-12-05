@@ -315,7 +315,7 @@ async function loadEvents(force){
   await Promise.all(labels.map(async l=>{let pt='';do{const j=await api('/calendars/'+E(l.id)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true,maxResults:250,...(pt?{pageToken:pt}:{})}));
    for(const e of j.items||[]){if(e.status==='cancelled')continue;all.push(norm(e,l))}pt=j.nextPageToken||''}while(pt)}));
   evs=all;loaded=key;
-  api('/calendars/'+E(HOLCAL)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true})).then(j=>{for(const e of j.items||[])if(e.start?.date&&/祝日|public holiday/i.test(e.description||'')&&!/ではな|not a public/i.test(e.description||''))hol[e.start.date]=e.summary;render()}).catch(()=>{});
+  hol={};api('/calendars/'+E(HOLCAL)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true})).then(j=>{for(const e of j.items||[])if(e.start?.date&&/元日|成人の日|建国記念|天皇誕生日|春分の日|昭和の日|憲法記念日|みどりの日|こどもの日|海の日|山の日|敬老の日|秋分の日|スポーツの日|体育の日|文化の日|勤労感謝の日|振替休日|国民の休日|即位|大喪|結婚の儀/.test(e.summary||''))hol[e.start.date]=e.summary;render()}).catch(()=>{});
  }catch(e){if(e.message!=='auth')note('予定を読み込めませんでした：'+e.message)}
  $('#ld').classList.remove('on');render()}
 function norm(e,l){const allDay=!!e.start?.date;let date,days=[],start='',end='';
