@@ -288,7 +288,7 @@ const API='https://www.googleapis.com/calendar/v3';
 const SCOPE='https://www.googleapis.com/auth/calendar';
 
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem('koyomi.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('koyomi.'+k,JSON.stringify(v))}catch(e){}}};
-let tok=ls.get('tok',null),labels=[],primary=null,evs=[],hol={},loaded='',view='month',sel=ymd(new Date()),editing=null,form={},theme=ls.get('theme',THM[0]),cfg={mode:'auto',scroll:'h',fs:10,week:0,pass:'',views:['7d','day'],...ls.get('cfg',{})},hidden=ls.get('hidden',[]),stStack=['main'],lockMode='',lockBuf='',lockFirst='';
+let tok=ls.get('tok',null),labels=[],primary=null,evs=[],hol={},loaded='',view='month',sel=ymd(new Date()),editing=null,form={},theme=ls.get('theme',THM[0]),cfg={mode:'auto',scroll:'h',fs:10,week:0,pass:'',views:['7d','day'],ai:'gemini',...ls.get('cfg',{})},hidden=ls.get('hidden',[]),stStack=['main'],lockMode='',lockBuf='',lockFirst='';
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 
 // ---------- Google API ----------
@@ -413,7 +413,7 @@ function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.que
  if(pg==='main'){
   x=`<div class="gh">全体</div><div class="grp">${srow('カレンダー設定','','data-go="cal"')}${srow('テーマカラー',`<span class="sq" style="background:${esc(theme)}"></span>`,'data-go="theme"')}${srow('パスコードロック',cfg.pass?'ON':'OFF','data-go="pass"')}${srow('ダークモード',MODES[cfg.mode],'data-go="mode"')}</div>
   <div class="gh">カレンダー表示</div><div class="grp">${srow('月カレンダー',SCR[cfg.scroll],'data-go="scroll"')}${srow('予定・日付の文字サイズ',cfg.fs+'pt','data-go="fs"')}${srow('カスタムカレンダー',cfg.views.length?Object.keys(VIEWS).filter(k=>cfg.views.includes(k)).map(k=>VIEWS[k].t).join(','):'なし','data-go="views"')}${srow('週の開始日',WKS[cfg.week],'data-go="week"')}</div>
-  <div class="gh">写真から追加</div><div class="grp">${srow('Gemini APIキー',ls.get('gkey','')?'設定済み':'未設定','data-go="gkey"')}</div>
+  <div class="gh">写真から追加</div><div class="grp">${srow('読み取りに使うAI',cfg.ai==='claude'?'Claude':'Gemini','data-go="ai"')}${srow('Gemini APIキー',ls.get('gkey','')?'設定済み':'未設定','data-go="gkey"')}${srow('Claude APIキー',ls.get('ckey','')?'設定済み':'未設定','data-go="ckey"')}</div>
   <div class="gh">アカウント</div><div class="grp"><div class="srow"><span class="sl" style="font-size:14px">${esc(primary?primary.id:'')}</span></div><button class="srow red" id="logout">ログアウト</button></div>`}
  else if(pg==='cal'){t='カレンダー設定';$('#stR').textContent=calEdit?'完了':'編集';
   x=`<div class="gh">${calEdit?'名前を押すと編集、右の≡を長押しして並べ替え':'押すと表示・非表示を切り替えます'}</div><div class="grp" id="calList">${labels.map((l,i)=>calEdit?
@@ -431,6 +431,8 @@ function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.que
  else if(pg==='mode'){t='ダークモード';x=pick(cfg.mode,Object.entries(MODES),'mode')}
  else if(pg==='scroll'){t='月カレンダー';x=pick(cfg.scroll,Object.entries(SCR),'scroll')+'<div class="gh">横スクロール：左右にスワイプで月を切り替え／縦スクロール：上下にスワイプで切り替え</div>'}
  else if(pg==='fs'){t='予定・日付の文字サイズ';x=pick(cfg.fs,[8,9,10,11,12,13].map(n=>[n,n+'pt']),'fs')}
+ else if(pg==='ai'){t='読み取りに使うAI';x=pick(cfg.ai,[['gemini','Gemini（Google・無料枠あり）'],['claude','Claude（Anthropic・従量課金）']],'ai')+'<div class="gh">選んだAIのAPIキーを設定しておいてください。</div>'}
+ else if(pg==='ckey'){t='Claude APIキー';x=`<div class="gh">「読み取りに使うAI」でClaudeを選んだときに使います</div><div class="grp"><div class="srow"><input class="keyin" id="ckIn" type="password" value="${esc(ls.get('ckey',''))}" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div><div class="grp"><button class="srow center" id="ckSave">保存</button>${ls.get('ckey','')?'<button class="srow red" id="ckDel">キーを削除</button>':''}</div><div class="gh" style="line-height:1.6">キーの取り方：<br>1. <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:var(--theme)">Claude Console</a> を開いてログイン（支払い方法の登録が必要です）<br>2. 「Create Key」を押してコピー<br>3. 上に貼り付けて「保存」<br><br>使った分だけ料金がかかります（写真1枚あたり数円ほど）。キーはこのiPhoneにだけ保存され、写真はAnthropicに送られます。</div>`}
  else if(pg==='gkey'){t='Gemini APIキー';x=`<div class="gh">写真（シフト表など）から予定を読み取るのに使います</div><div class="grp"><div class="srow"><input class="keyin" id="gkIn" type="password" value="${esc(ls.get('gkey',''))}" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div><div class="grp"><button class="srow center" id="gkSave">保存</button>${ls.get('gkey','')?'<button class="srow red" id="gkDel">キーを削除</button>':''}</div><div class="gh" style="line-height:1.6">キーの取り方：<br>1. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--theme)">Google AI Studio</a> をGoogleアカウントで開く<br>2. 「APIキーを作成」を押してコピー<br>3. 上に貼り付けて「保存」<br><br>キーはこのiPhoneにだけ保存されます。読み取りのとき、写真はGoogleのGeminiに送られます。無料枠には1日の回数制限があります。</div>`}
  else if(pg==='views'){t='カスタムカレンダー';x=`<div class="gh">月の隣に表示するものを選べます（3つまで）</div><div class="grp">${Object.entries(VIEWS).map(([k,v])=>`<button class="srow" data-vw="${k}"><span class="sl">${v.name}</span>${cfg.views.includes(k)?ck:noCk}</button>`).join('')}</div>`}
  else if(pg==='week'){t='週の開始日';x=pick(cfg.week,[[0,'日曜日'],[1,'月曜日']],'week')}
@@ -457,6 +459,8 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
  if(d.pc){const n=$('#lbN').value;stDraftColor=d.pc;drawSt();$('#lbN').value=n;return}
  if(d.set){const v=d.val;if(d.set==='theme'){theme=v;ls.set('theme',theme)}else{cfg[d.set]=['fs','week'].includes(d.set)?+v:v;saveCfg()}if(d.set==='week'){loaded=''}drawSt();render();if(d.set==='week')loadEvents();return}
  if(t.id==='gkSave'){const v=$('#gkIn').value.trim();ls.set('gkey',v);ls.set('gmodel','');toast(v?'保存しました':'キーを削除しました');stStack.pop();drawSt();return}
+ if(t.id==='ckSave'){const v=$('#ckIn').value.trim();ls.set('ckey',v);toast(v?'保存しました':'キーを削除しました');stStack.pop();drawSt();return}
+ if(t.id==='ckDel'){ls.set('ckey','');toast('キーを削除しました');drawSt();return}
  if(t.id==='gkDel'){ls.set('gkey','');ls.set('gmodel','');toast('キーを削除しました');drawSt();return}
  if(t.id==='logout'){try{tok&&fetch('https://oauth2.googleapis.com/revoke?token='+E(tok.t),{method:'POST',mode:'no-cors'})}catch(e){}tok=null;ls.set('tok',null);ls.set('was',0);ls.set('hint','');evs=[];labels=[];$('#st').classList.remove('on');cover('login','ログアウトしました。');render();return}
  if(t.id==='lbDel'){const l=labels[stEdit.i];if(!await ask(`「${l.name}」を削除しますか？ このカレンダーの予定もすべて削除されます。`))return;
@@ -497,10 +501,10 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 
 // ---------- add events from a photo (Gemini) ----------
 let prItems=[];
-$('#photo').onclick=()=>{if(!ls.get('gkey','')){toast('先にGeminiのAPIキーを設定してください');stStack=['main','gkey'];drawSt();$('#st').classList.add('on');return}$('#pfile').value='';$('#pfile').click()};
+$('#photo').onclick=()=>{const cl=cfg.ai==='claude';if(!ls.get(cl?'ckey':'gkey','')){toast(`先に${cl?'Claude':'Gemini'}のAPIキーを設定してください`);stStack=['main',cl?'ckey':'gkey'];drawSt();$('#st').classList.add('on');return}$('#pfile').value='';$('#pfile').click()};
 $('#pfile').onchange=async()=>{const f=$('#pfile').files[0];if(!f)return;
  $('#prBody').innerHTML='<div class="pwait"><div class="spin" style="position:static;display:block;margin:0 auto 14px"></div>写真を読み取っています…</div>';$('#prOk').disabled=true;$('#pr').classList.add('on');
- try{const b64=await shrink(f);const list=await gemini(b64);prItems=list.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')&&(x.title||'').trim()).map(x=>({on:true,date:x.date,title:x.title.trim(),start:x.start||'',end:x.end||'',cal:(labels.find(l=>x.label&&l.name===x.label)||labels.find(l=>!l.main)||labels[0]||{}).id}));
+ try{const b64=await shrink(f);const list=cfg.ai==='claude'?await claudeRead(b64):await gemini(b64);prItems=list.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')&&(x.title||'').trim()).map(x=>({on:true,date:x.date,title:x.title.trim(),start:x.start||'',end:x.end||'',cal:(labels.find(l=>x.label&&l.name===x.label)||labels.find(l=>!l.main)||labels[0]||{}).id}));
   if(!prItems.length){$('#prBody').innerHTML='<div class="pwait">予定が見つかりませんでした。<br>文字がはっきり写った写真で試してください。</div>';return}
   drawPr()}
  catch(e){$('#prBody').innerHTML=`<div class="pwait">読み取れませんでした。<br>${esc(e.message)}</div>`}};
@@ -511,19 +515,26 @@ async function gmodel(key){let m=ls.get('gmodel','');if(m)return m;
   ok.sort((a,b)=>parseFloat(b.split('-')[1])-parseFloat(a.split('-')[1]));m=ok[0]||'gemini-flash-latest'}
  catch(e){if(/API key|API_KEY|permission/i.test(e.message))throw new Error('APIキーが正しくないようです');m='gemini-flash-latest'}
  ls.set('gmodel',m);return m}
-async function gemini(b64){const key=ls.get('gkey',''),model=await gmodel(key),t=new Date();
- const prompt=`この画像（シフト表・時間割・予定表・メモなど）から予定をすべて取り出してください。今日は${ymd(t)}です。年が書かれていない日付は、今日に近い未来の日付として解釈してください。
+function photoPrompt(){const t=new Date();return `この画像（シフト表・時間割・予定表・メモなど）から予定をすべて取り出してください。今日は${ymd(t)}です。年が書かれていない日付は、今日に近い未来の日付として解釈してください。
 各予定について:
 - date: YYYY-MM-DD
 - title: カレンダーに表示する短いタイトル。シフトや勤務時間は「6-14:45」「18-23:15」のように開始-終了の時刻をそのままタイトルにする。予定名があればそれを使う
 - start / end: HH:MM（時刻が書かれていれば。なければ空文字）
 - label: 次のどれかに一番近いもの（なければ空文字）: ${labels.map(l=>l.name).join('、')}
-休み・空欄の日は含めないでください。`;
+休み・空欄の日は含めないでください。`}
+async function gemini(b64){const key=ls.get('gkey',''),model=await gmodel(key),prompt=photoPrompt();
  const body={contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'ARRAY',items:{type:'OBJECT',properties:{date:{type:'STRING'},title:{type:'STRING'},start:{type:'STRING'},end:{type:'STRING'},label:{type:'STRING'}},required:['date','title']}}}};
  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
  if(!r.ok){if(r.status===429)throw new Error('無料枠の上限に達しました。時間をおいて試してください');if(r.status===404)ls.set('gmodel','');if(r.status===400||r.status===403)throw new Error('APIキーを確認してください（'+(j.error?.message||r.status)+'）');throw new Error(j.error?.message||('エラー '+r.status))}
  const txt=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'[]';try{const v=JSON.parse(txt);return Array.isArray(v)?v:[]}catch(e){throw new Error('結果を読み取れませんでした')}}
+
+async function claudeRead(b64){const key=ls.get('ckey','');
+ const body={model:'claude-sonnet-5-5',max_tokens:4000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:photoPrompt()+'\n\n答えは次の形のJSON配列だけを返してください（説明文は不要）: [{"date":"YYYY-MM-DD","title":"...","start":"HH:MM","end":"HH:MM","label":"..."}]'}]}]};
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'},body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok){if(r.status===401||r.status===403)throw new Error('APIキーを確認してください');if(r.status===429)throw new Error('利用上限に達しました。時間をおいて試してください');if(r.status===400&&/credit|balance/i.test(j.error?.message||''))throw new Error('Claude Consoleのクレジット残高が足りません');throw new Error(j.error?.message||('エラー '+r.status))}
+ const txt=(j.content||[]).map(c=>c.text||'').join('');const m=txt.match(/\[[\s\S]*\]/);try{const v=JSON.parse(m?m[0]:'[]');return Array.isArray(v)?v:[]}catch(e){throw new Error('結果を読み取れませんでした')}}
 function drawPr(){const n=prItems.filter(x=>x.on).length;$('#prOk').textContent=`追加(${n})`;$('#prOk').disabled=!n;
  $('#prBody').innerHTML=`<div class="gh">${prItems.length}件見つかりました。内容を確認して「追加」を押してください。すべて終日の予定として登録します。</div><div class="grp">${prItems.map((x,i)=>`<div class="prow${x.on?'':' off'}"><button class="pc" data-pi="${i}" role="checkbox" aria-checked="${x.on}" aria-label="追加する">${x.on?'✓':''}</button><input class="pt" data-pf="title" data-i="${i}" value="${esc(x.title)}" aria-label="タイトル"><div class="pl"><input type="date" data-pf="date" data-i="${i}" value="${esc(x.date)}" aria-label="日付"><select data-pf="cal" data-i="${i}" aria-label="ラベル">${labels.map(l=>`<option value="${esc(l.id)}" ${l.id===x.cal?'selected':''}>${esc(l.name)}</option>`).join('')}</select></div></div>`).join('')}</div>`}
 $('#prBody').addEventListener('click',e=>{const b=e.target.closest('[data-pi]');if(!b)return;const x=prItems[+b.dataset.pi];x.on=!x.on;drawPr()});
