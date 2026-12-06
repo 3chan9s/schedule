@@ -506,7 +506,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-e';
+const APPV='2026.12.06-f';
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
  if(!v){const objs=txt.match(/\{[^{}]*\}/g)||[];v=objs.map(o=>{try{return JSON.parse(o)}catch(_){return null}}).filter(Boolean)}}
@@ -514,7 +514,7 @@ function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.m
 $('#photo').onclick=()=>{const cl=cfg.ai==='claude';if(!ls.get(cl?'ckey':'gkey','')){toast(`先に${cl?'Claude':'Gemini'}のAPIキーを設定してください`);stStack=['main',cl?'ckey':'gkey'];drawSt();$('#st').classList.add('on');return}prAppend=false;$('#pfile').value='';$('#pfile').click()};
 let prAppend=false;
 $('#pfile').onchange=()=>{const fs=[...$('#pfile').files];if(!fs.length)return;if(!prAppend)prFiles=[];prFiles.push(...fs);readPhotos(fs)};
-async function readPhotos(fs){if(!prAppend)prRaw=[];const keep=prAppend?prItems:[];prAppend=false;
+async function readPhotos(fs){if(!prAppend)prRaw=[];$('#prOk').textContent='追加';const keep=prAppend?prItems:[];prAppend=false;
  const def=(editing?null:form.cal)||(labels.find(l=>!l.main)||labels[0]||{}).id;
  $('#pr').classList.add('on');$('#prOk').disabled=true;const found=[];let err='';
  for(let k=0;k<fs.length;k++){$('#prBody').innerHTML=`<div class="pwait"><div class="spin" style="position:static;display:block;margin:0 auto 14px"></div>写真を読み取っています…${fs.length>1?`（${k+1}/${fs.length}枚目）`:''}</div>`;
@@ -544,12 +544,19 @@ function photoPrompt(){const t=new Date();return `この画像（シフト表・
 休み・空欄の日は含めないでください。
 画像の上から下まで（左から右まで）すべて確認し、予定がある日をひとつ残らず取り出してください。最初の1件だけで終わらせず、写っている予定の数だけ項目を作ってください。
 画像がカレンダーアプリの月表示のスクリーンショットの場合は、上部の「2026.12」のような表示から年と月を判断し、各マスの日付と、そのマスの中にあるすべての予定（色の帯の文字・時刻だけの文字）を1件ずつ、漏れなくすべて取り出してください。薄い灰色の日付は前月・翌月の日付です。1日に複数の予定があれば、それぞれ別の項目にしてください。`}
-async function gemini(b64){const key=ls.get('gkey',''),model=await gmodel(key),prompt=photoPrompt();
+async function gemini(b64){const key=ls.get('gkey',''),prompt=photoPrompt();let model=await gmodel(key),tries=0,lite=false;
  const body={contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0,maxOutputTokens:16384,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{dates_in_image:{type:'ARRAY',items:{type:'STRING'},description:'画像に写っている予定のある日付をすべて、上から順に'},total:{type:'INTEGER',description:'予定の件数'},events:{type:'ARRAY',items:{type:'OBJECT',properties:{date:{type:'STRING'},title:{type:'STRING'},start:{type:'STRING',description:'開始時刻 HH:MM'},end:{type:'STRING',description:'終了時刻 HH:MM'},label:{type:'STRING'}},required:['date','title'],propertyOrdering:['date','title','start','end','label']}}},required:['dates_in_image','total','events'],propertyOrdering:['dates_in_image','total','events']}}};
+ while(true){tries++;
  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
- if(!r.ok){if(r.status===429)throw new Error('無料枠の上限に達しました。時間をおいて試してください');if(r.status===404)ls.set('gmodel','');if(r.status===400||r.status===403)throw new Error('APIキーを確認してください（'+(j.error?.message||r.status)+'）');throw new Error(j.error?.message||('エラー '+r.status))}
- const c0=j.candidates?.[0]||{};const txt=(c0.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('')||'[]';prRaw.push(`[Gemini ${model}] 終了理由: ${c0.finishReason||'?'}\n`+txt);return parseList(txt)}
+ if(r.status===429){const msg=JSON.stringify(j.error||{});const daily=/PerDay|per_day|daily|per day/i.test(msg);
+  const rd=(j.error?.details||[]).find(d=>d.retryDelay)?.retryDelay;const wait=Math.ceil(parseFloat(rd)||20);
+  if(!daily&&tries<=2&&wait<=65){for(let s=wait;s>0;s--){const w=document.querySelector('.pwait');if(w)w.lastChild.textContent=`混み合っています。${s}秒後にもう一度試します…`;await new Promise(o=>setTimeout(o,1000))}continue}
+  if(!lite){const lm=await gliteModel(key);if(lm&&lm!==model){model=lm;lite=true;const w=document.querySelector('.pwait');if(w)w.lastChild.textContent='上限に達したので、軽いモデルで読み取っています…';continue}}
+  throw new Error(daily?'今日の無料枠を使い切りました。日本時間の17時ごろに回復します':'無料枠の上限に達しました。1分ほど待って試してください')}
+ if(!r.ok){if(r.status===404)ls.set('gmodel','');if(r.status===400||r.status===403)throw new Error('APIキーを確認してください（'+(j.error?.message||r.status)+'）');throw new Error(j.error?.message||('エラー '+r.status))}
+ const c0=j.candidates?.[0]||{};const txt=(c0.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('')||'[]';prRaw.push(`[Gemini ${model}] 終了理由: ${c0.finishReason||'?'}\n`+txt);return parseList(txt)}}
+async function gliteModel(key){try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});const j=await r.json();const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes('generateContent')&&/gemini-[\d.]+-flash-lite$/.test(x.name)).map(x=>x.name.replace('models/',''));ok.sort((a,b)=>parseFloat(b.split('-')[1])-parseFloat(a.split('-')[1]));return ok[0]||'gemini-flash-lite-latest'}catch(e){return 'gemini-flash-lite-latest'}}
 
 async function claudeRead(b64){const key=ls.get('ckey','');
  const body={model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:photoPrompt()+'\n\n答えは次の形のJSONだけを返してください（説明文は不要）: {"total":件数,"events":[{"date":"YYYY-MM-DD","title":"...","start":"HH:MM","end":"HH:MM","label":"..."}]}'}]}]};
