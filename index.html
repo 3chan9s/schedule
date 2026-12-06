@@ -407,13 +407,13 @@ async function delEd(){if(!editing||!await ask(`「${editing.title}」を削除�
 let anim='';
 function applyCfg(){const r=document.documentElement;if(cfg.mode==='auto')delete r.dataset.theme;else r.dataset.theme=cfg.mode;r.style.setProperty('--fs',cfg.fs+'px')}
 function saveCfg(){ls.set('cfg',cfg);applyCfg()}
-const MODES={auto:'iPhoneに合わせる',light:'ライト',dark:'ダーク'},SCR={h:'横スクロール',v:'縦スクロール'},WKS=['日曜日','月曜日'];
+const MODES={auto:'iPhoneに合わせる',light:'ライトモード',dark:'ダークモード'},SCR={h:'横スクロール',v:'縦スクロール'},WKS=['日曜日','月曜日'];
 const chev='<span class="ch">›</span>',ck='<span class="ck">✓</span>',noCk='<span class="ck"></span>';
 const srow=(l,v,a,c=true)=>`<button class="srow" ${a}><span class="sl">${l}</span><span class="sv">${v}${c?chev:''}</span></button>`;
 const pick=(cur,opts,key)=>`<div class="grp">${opts.map(([v,t])=>`<button class="srow" data-set="${key}" data-val="${esc(v)}"><span class="sl">${esc(t)}</span>${String(cur)===String(v)?ck:noCk}</button>`).join('')}</div>`;
 function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.querySelector('#st .mh').style.background='';stEdit=null;$('#stB').textContent=stStack.length>1?'‹ 戻る':'閉じる';$('#stR').textContent='';let t='設定',x='';
  if(pg==='main'){
-  x=`<div class="gh">全体</div><div class="grp">${srow('カレンダー設定','','data-go="cal"')}${srow('テーマカラー',`<span class="sq" style="background:${esc(theme)}"></span>`,'data-go="theme"')}${srow('パスコードロック',cfg.pass?'ON':'OFF','data-go="pass"')}${srow('ダークモード',MODES[cfg.mode],'data-go="mode"')}</div>
+  x=`<div class="gh">全体</div><div class="grp">${srow('カレンダー設定','','data-go="cal"')}${srow('テーマカラー',`<span class="sq" style="background:${esc(theme)}"></span>`,'data-go="theme"')}${srow('パスコードロック',cfg.pass?'ON':'OFF','data-go="pass"')}${srow('外観',MODES[cfg.mode],'data-go="mode"')}</div>
   <div class="gh">カレンダー表示</div><div class="grp">${srow('月カレンダー',SCR[cfg.scroll],'data-go="scroll"')}${srow('予定・日付の文字サイズ',cfg.fs+'pt','data-go="fs"')}${srow('カスタムカレンダー',cfg.views.length?Object.keys(VIEWS).filter(k=>cfg.views.includes(k)).map(k=>VIEWS[k].t).join(','):'なし','data-go="views"')}${srow('週の開始日',WKS[cfg.week],'data-go="week"')}</div>
   <div class="gh">写真から追加</div><div class="grp">${srow('読み取りに使うAI',(cfg.ai==='claude'?'Claude':'Gemini')+(ls.get(cfg.ai==='claude'?'ckey':'gkey','')?'':'（キー未設定）'),'data-go="ai"')}</div>
   <div class="gh">アカウント</div><div class="grp"><div class="srow"><span class="sl" style="font-size:14px">${esc(primary?primary.id:'')}</span></div><button class="srow red" id="logout">ログアウト</button></div>`}
@@ -430,7 +430,7 @@ function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.que
   $('#stB').textContent='キャンセル';$('#stR').textContent='保存';stEdit={i,color:col};document.querySelector('#st .mh').style.background=col}
  else if(pg==='theme'){t='テーマカラー';x=`<div class="grp">${THM.map(c=>`<button class="srow" data-set="theme" data-val="${c}"><span class="sl"><span class="sq" style="background:${c}"></span></span>${c===theme?ck:noCk}</button>`).join('')}</div>`}
  else if(pg==='pass'){t='パスコードロック';x=`<div class="grp"><div class="srow"><span class="sl">パスコードロック</span><button class="tg" id="passTg" role="switch" aria-checked="${!!cfg.pass}"></button></div>${cfg.pass?'<button class="srow" id="passCh"><span class="sl">パスコードを変更</span>'+chev+'</button>':''}</div><div class="gh">アプリを開いたときに、4桁のパスコードを聞きます。パスコードはこの端末にだけ保存されます。</div>`}
- else if(pg==='mode'){t='ダークモード';x=pick(cfg.mode,Object.entries(MODES),'mode')}
+ else if(pg==='mode'){t='外観';x=pick(cfg.mode,Object.entries(MODES),'mode')}
  else if(pg==='scroll'){t='月カレンダー';x=pick(cfg.scroll,Object.entries(SCR),'scroll')+'<div class="gh">横スクロール：左右にスワイプで月を切り替え／縦スクロール：上下にスワイプで切り替え</div>'}
  else if(pg==='fs'){t='予定・日付の文字サイズ';x=pick(cfg.fs,[8,9,10,11,12,13].map(n=>[n,n+'pt']),'fs')}
  else if(pg==='ai'){t='読み取りに使うAI';x='<div class="gh">読み取りに使うAI</div>'+pick(cfg.ai,[['gemini','Gemini（Google・無料枠あり）'],['claude','Claude（Anthropic・従量課金）']],'ai')+`<div class="gh">APIキーの設定</div><div class="grp">${srow('Gemini APIキー',ls.get('gkey','')?'設定済み':'未設定','data-go="gkey"')}${srow('Claude APIキー',ls.get('ckey','')?'設定済み':'未設定','data-go="ckey"')}</div><div class="gh">選んだほうのAIのキーが使われます。</div>`}
@@ -510,11 +510,14 @@ $('#pfile').onchange=async()=>{const fs=[...$('#pfile').files];if(!fs.length)ret
  $('#pr').classList.add('on');$('#prOk').disabled=true;const found=[];let err='';
  for(let k=0;k<fs.length;k++){$('#prBody').innerHTML=`<div class="pwait"><div class="spin" style="position:static;display:block;margin:0 auto 14px"></div>写真を読み取っています…${fs.length>1?`（${k+1}/${fs.length}枚目）`:''}</div>`;
   try{const b64=await shrink(fs[k]);const list=cfg.ai==='claude'?await claudeRead(b64):await gemini(b64);
-   found.push(...list.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')&&(x.title||'').trim()).map(x=>({on:true,date:x.date,title:x.title.trim(),start:x.start||'',end:x.end||'',cal:(labels.find(l=>x.label&&l.name===x.label)||{}).id||def})))}
+   found.push(...list.map(x=>({...x,date:normDate(x.date)})).filter(x=>x.date&&(x.title||'').trim()).map(x=>({on:true,date:x.date,title:x.title.trim(),start:x.start||'',end:x.end||'',cal:(labels.find(l=>x.label&&l.name===x.label)||{}).id||def})))}
   catch(e){err=e.message;if(/キー|上限|残高/.test(err))break}}
  const seen=new Set(keep.map(x=>x.date+'|'+x.title));prItems=[...keep,...found.filter(x=>{const k=x.date+'|'+x.title;if(seen.has(k))return false;seen.add(k);return true})].sort((a,b)=>a.date.localeCompare(b.date));
  if(!prItems.length){$('#prBody').innerHTML=`<div class="pwait">${err?'読み取れませんでした。<br>'+esc(err):'予定が見つかりませんでした。<br>文字がはっきり写った写真で試してください。'}</div><div class="grp"><button class="srow center" id="prMore">別の写真を選ぶ</button></div>`;return}
  drawPr();if(err)toast('一部の写真を読み取れませんでした：'+err)};
+function normDate(s){s=String(s||'').trim();const t=new Date();let m=s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);let y,mo,d;
+ if(m){y=+m[1];mo=+m[2];d=+m[3]}else if(m=s.match(/(\d{1,2})\D+(\d{1,2})/)){mo=+m[1];d=+m[2];y=t.getFullYear();if(mo<t.getMonth()+1-2)y++}else return'';
+ if(mo<1||mo>12||d<1||d>31)return'';return y+'-'+pad(mo)+'-'+pad(d)}
 function shrink(file){return new Promise((ok,ng)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};img.onerror=()=>ng(new Error('画像を開けませんでした'));img.src=u})}
 async function gmodel(key){let m=ls.get('gmodel','');if(m)return m;
  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
@@ -528,16 +531,17 @@ function photoPrompt(){const t=new Date();return `この画像（シフト表・
 - title: カレンダーに表示する短いタイトル。シフトや勤務時間は「6-14:45」「18-23:15」のように開始-終了の時刻をそのままタイトルにする。予定名があればそれを使う
 - start / end: HH:MM（時刻が書かれていれば。なければ空文字）
 - label: 次のどれかに一番近いもの（なければ空文字）: ${labels.map(l=>l.name).join('、')}
-休み・空欄の日は含めないでください。`}
+休み・空欄の日は含めないでください。
+画像がカレンダーアプリの月表示のスクリーンショットの場合は、上部の「2026.12」のような表示から年と月を判断し、各マスの日付と、そのマスの中にあるすべての予定（色の帯の文字・時刻だけの文字）を1件ずつ、漏れなくすべて取り出してください。薄い灰色の日付は前月・翌月の日付です。1日に複数の予定があれば、それぞれ別の項目にしてください。`}
 async function gemini(b64){const key=ls.get('gkey',''),model=await gmodel(key),prompt=photoPrompt();
- const body={contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'ARRAY',items:{type:'OBJECT',properties:{date:{type:'STRING'},title:{type:'STRING'},start:{type:'STRING'},end:{type:'STRING'},label:{type:'STRING'}},required:['date','title']}}}};
+ const body={contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{maxOutputTokens:8192,responseMimeType:'application/json',responseSchema:{type:'ARRAY',items:{type:'OBJECT',properties:{date:{type:'STRING'},title:{type:'STRING'},start:{type:'STRING'},end:{type:'STRING'},label:{type:'STRING'}},required:['date','title']}}}};
  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
  if(!r.ok){if(r.status===429)throw new Error('無料枠の上限に達しました。時間をおいて試してください');if(r.status===404)ls.set('gmodel','');if(r.status===400||r.status===403)throw new Error('APIキーを確認してください（'+(j.error?.message||r.status)+'）');throw new Error(j.error?.message||('エラー '+r.status))}
  const txt=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'[]';try{const v=JSON.parse(txt);return Array.isArray(v)?v:[]}catch(e){throw new Error('結果を読み取れませんでした')}}
 
 async function claudeRead(b64){const key=ls.get('ckey','');
- const body={model:'claude-sonnet-5-5',max_tokens:4000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:photoPrompt()+'\n\n答えは次の形のJSON配列だけを返してください（説明文は不要）: [{"date":"YYYY-MM-DD","title":"...","start":"HH:MM","end":"HH:MM","label":"..."}]'}]}]};
+ const body={model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:photoPrompt()+'\n\n答えは次の形のJSON配列だけを返してください（説明文は不要）: [{"date":"YYYY-MM-DD","title":"...","start":"HH:MM","end":"HH:MM","label":"..."}]'}]}]};
  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
  if(!r.ok){if(r.status===401||r.status===403)throw new Error('APIキーを確認してください');if(r.status===429)throw new Error('利用上限に達しました。時間をおいて試してください');if(r.status===400&&/credit|balance/i.test(j.error?.message||''))throw new Error('Claude Consoleのクレジット残高が足りません');throw new Error(j.error?.message||('エラー '+r.status))}
