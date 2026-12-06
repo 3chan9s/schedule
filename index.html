@@ -95,12 +95,15 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .fab{width:48px;height:48px;border-radius:50%;background:var(--theme);color:#fff;font-size:28px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 10px #0003;flex:none}
 .modal{position:fixed;inset:0;background:#0006;display:none;z-index:10;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
-.ttlw{position:relative;display:inline-block}#jump{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;padding:0;margin:0;-webkit-appearance:none;appearance:none;cursor:pointer}#jump::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .ttlb{color:#fff;font:inherit;font-weight:600;padding:0 4px;height:36px;line-height:36px}
-#mp{align-items:flex-start}#mp .mpc{margin-top:calc(var(--hh,60px) + 6px);width:calc(100% - 24px);max-width:380px;border-radius:16px;padding:12px 14px 10px;box-shadow:0 10px 30px #0003;animation:mpIn .18s ease}@keyframes mpIn{from{opacity:0;transform:translateY(-8px)}}
-.mpy{display:flex;align-items:center;justify-content:space-between;padding:0 4px 8px}.mpy b{font-size:17px;font-weight:600}.mpy button{width:40px;height:36px;font-size:22px;color:var(--theme)}
-.mpg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mpg button{height:44px;border-radius:10px;background:var(--dim);font-size:15px;font-weight:500}.mpg button.now{color:var(--theme);font-weight:700}.mpg button.cur{background:var(--theme);color:#fff}
-.mpt{display:block;margin:10px auto 0;color:var(--theme);font-weight:600;font-size:14px;height:36px;padding:0 12px}
+#mp{align-items:flex-start;background:#0004}#mp .mpc{margin-top:calc(var(--hh,60px) + 4px);width:calc(100% - 20px);max-width:400px;border-radius:18px;padding:12px 0 6px;box-shadow:0 12px 34px #0003;animation:mpIn .18s ease;overflow:hidden}@keyframes mpIn{from{opacity:0;transform:translateY(-8px) scale(.98)}}
+.mpys{display:flex;gap:6px;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none}.mpys::-webkit-scrollbar{display:none}
+.mpys button{flex:none;height:30px;padding:0 13px;border-radius:15px;background:var(--dim);font-size:14px;font-weight:600;color:var(--mute)}.mpys button.on{background:var(--theme);color:#fff}.mpys button.now:not(.on){color:var(--theme)}
+.mpms{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:0 12px 10px;border-bottom:1px solid var(--line)}
+.mpms button{height:32px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--ink)}.mpms button.on{background:color-mix(in srgb,var(--theme) 18%,transparent);color:var(--theme)}
+.mpcal{padding:8px 10px 4px}.mpw,.mpd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.mpw span{font-size:11px;color:var(--mute);padding-bottom:4px}.mpw .s0{color:var(--sun)}.mpw .s6{color:var(--sat)}
+.mpd button{height:38px;display:grid;place-items:center;font-size:15px;font-weight:500;border-radius:50%;width:38px;margin:1px auto}.mpd .d0{color:var(--sun)}.mpd .d6{color:var(--sat)}.mpd .out{opacity:.3}.mpd .now{color:var(--theme);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--theme)}.mpd .on{background:var(--theme);color:#fff!important;box-shadow:none}
+.mpf{display:flex;justify-content:space-between;padding:2px 10px 0}.mpf button{height:36px;padding:0 12px;color:var(--theme);font-weight:600;font-size:14.5px}.mpf #mpX{color:var(--mute)}
 .tint{position:fixed;left:0;right:0;bottom:0;height:4px;background:var(--bg);z-index:7;pointer-events:none}
 html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var(--kb,0px))}html.web .stb{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var(--kb,0px))}
 #ed.on .card{animation:cardUp .3s cubic-bezier(.2,.8,.2,1)}@keyframes cardUp{from{transform:translateY(100%)}}
@@ -221,7 +224,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 <div class="app" id="app">
 <header>
   <button class="ib" id="gear" aria-label="設定"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-  <h1><button class="arrow" id="prev" aria-label="前へ">‹</button><span class="ttlw"><span id="ttl" class="ttlb"></span><input type="date" id="jump" aria-label="日付を選んで移動"></span><button class="arrow" id="next" aria-label="次へ">›</button></h1>
+  <h1><button class="arrow" id="prev" aria-label="前へ">‹</button><button id="ttl" class="ttlb" aria-label="日付を選んで移動"></button><button class="arrow" id="next" aria-label="次へ">›</button></h1>
   <button class="today" id="tdy" aria-label="今日"><svg width="42" height="32" viewBox="0 0 46 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M38 30H17a11 11 0 0 1 0-22h21"/><path d="M33 3l5 5-5 5"/><text x="23" y="23" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" font-weight="500" font-family="-apple-system,Hiragino Sans,sans-serif">今日</text></svg></button>
 </header>
 <div class="note" id="note"></div>
@@ -296,11 +299,12 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
   <div class="row2"><button class="btn ghost" id="cfN">やめる</button><button class="btn" id="cfY" style="background:var(--sun)">削除する</button></div>
  </div>
 </div>
-<div class="modal" id="mp" role="dialog" aria-modal="true" aria-label="月を選ぶ">
+<div class="modal" id="mp" role="dialog" aria-modal="true" aria-label="日付を選ぶ">
  <div class="card mpc">
-  <div class="mpy"><button id="mpP" aria-label="前の年">‹</button><b id="mpY"></b><button id="mpN" aria-label="次の年">›</button></div>
-  <div class="mpg" id="mpG"></div>
-  <button class="mpt" id="mpT">今日に戻る</button>
+  <div class="mpys" id="mpYs"></div>
+  <div class="mpms" id="mpMs"></div>
+  <div class="mpcal"><div class="mpw" id="mpW"></div><div class="mpd" id="mpD"></div></div>
+  <div class="mpf"><button id="mpT">今日</button><button id="mpX">閉じる</button></div>
  </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -570,7 +574,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-w';
+const APPV='2026.12.06-x';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -716,14 +720,21 @@ function slideMonth(k){if(sliding)return;const t=document.querySelector('.mtrack
  sliding=true;const v=t.classList.contains('v'),size=v?t.clientHeight:t.clientWidth;mSet(-k*size,260);
  setTimeout(()=>{sliding=false;cur=new Date(cur.getFullYear(),cur.getMonth()+k,1);if($('#sheet').classList.contains('on'))closeSheet();else render();loadEvents()},270)}
 function step(k){if(view==='month'){slideMonth(k);return}sel=addD(sel,k*VN());render();loadEvents()}
-let mpY=0;const drawMp=()=>{const c=view==='month'?cur:pd(sel),t=new Date();$('#mpY').textContent=mpY+'年';$('#mpG').innerHTML=Array.from({length:12},(_,i)=>`<button data-mm="${i}" class="${mpY===c.getFullYear()&&i===c.getMonth()?'cur':''}${mpY===t.getFullYear()&&i===t.getMonth()?' now':''}">${i+1}月</button>`).join('')};
-const goMonth=(y,mo)=>{$('#mp').classList.remove('on');if(view==='month'){const k=(y-cur.getFullYear())*12+mo-cur.getMonth();if(!k)return;if(Math.abs(k)===1){slideMonth(k);return}cur=new Date(y,mo,1);if($('#sheet').classList.contains('on'))closeSheet();else render();loadEvents()}else{sel=ymd(new Date(y,mo,1));render();loadEvents()}};
-const jp=$('#jump');const jset=()=>{jp.value=sel};jp.addEventListener('pointerdown',jset);jp.addEventListener('focus',jset);
-jp.addEventListener('change',()=>{const v=jp.value;if(!v||v===sel&&view==='month'&&$('#sheet').classList.contains('on'))return;const d=pd(v);
- if(view==='month'){const k=(d.getFullYear()-cur.getFullYear())*12+d.getMonth()-cur.getMonth();cur=new Date(d.getFullYear(),d.getMonth(),1);openSheet(v);if(k)loadEvents()}else{sel=v;render();loadEvents()}});
-$('#mpP').onclick=()=>{mpY--;drawMp()};$('#mpN').onclick=()=>{mpY++;drawMp()};
-$('#mpG').onclick=e=>{const b=e.target.closest('[data-mm]');if(b)goMonth(mpY,+b.dataset.mm)};
-$('#mpT').onclick=()=>{$('#mp').classList.remove('on');$('#tdy').click()};
+let mpY=0,mpM=0;
+const drawMp=()=>{const t=new Date(),ty=t.getFullYear(),sd=pd(sel);
+ let ys='';for(let y=ty-2;y<=ty+5;y++)ys+=`<button data-my="${y}" class="${y===mpY?'on':''}${y===ty?' now':''}">${y}</button>`;$('#mpYs').innerHTML=ys;
+ $('#mpMs').innerHTML=Array.from({length:12},(_,i)=>`<button data-mm="${i}" class="${i===mpM?'on':''}">${i+1}月</button>`).join('');
+ const wo=[0,1,2,3,4,5,6].map(i=>(i+cfg.week)%7);$('#mpW').innerHTML=wo.map(i=>`<span class="s${i}">${WD[i]}</span>`).join('');
+ const s=gStart(new Date(mpY,mpM,1));let r='';for(let i=0;i<42;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i);if(i===35&&d.getMonth()!==mpM)break;const ds=ymd(d);
+  r+=`<button data-md="${ds}" class="d${d.getDay()}${hol[ds]?' d0':''}${d.getMonth()!==mpM?' out':''}${ds===ymd(t)?' now':''}${ds===sel?' on':''}">${d.getDate()}</button>`}
+ $('#mpD').innerHTML=r;const yb=$('#mpYs .on');if(yb)yb.scrollIntoView({inline:'center',block:'nearest'})};
+const goDate=v=>{$('#mp').classList.remove('on');const d=pd(v);
+ if(view==='month'){const k=(d.getFullYear()-cur.getFullYear())*12+d.getMonth()-cur.getMonth();cur=new Date(d.getFullYear(),d.getMonth(),1);openSheet(v);if(k)loadEvents()}else{sel=v;render();loadEvents()}};
+$('#ttl').onclick=()=>{const c=view==='month'?(pd(sel).getMonth()===cur.getMonth()&&pd(sel).getFullYear()===cur.getFullYear()?pd(sel):cur):pd(sel);mpY=c.getFullYear();mpM=c.getMonth();drawMp();$('#mp').classList.add('on')};
+$('#mpYs').onclick=e=>{const b=e.target.closest('[data-my]');if(b){mpY=+b.dataset.my;drawMp()}};
+$('#mpMs').onclick=e=>{const b=e.target.closest('[data-mm]');if(b){mpM=+b.dataset.mm;drawMp()}};
+$('#mpD').onclick=e=>{const b=e.target.closest('[data-md]');if(b)goDate(b.dataset.md)};
+$('#mpT').onclick=()=>goDate(ymd(new Date()));$('#mpX').onclick=()=>$('#mp').classList.remove('on');
 $('#mp').addEventListener('click',e=>{if(e.target===$('#mp'))$('#mp').classList.remove('on')});
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 let sx=0,sy=0,st=0,lock='';const m=$('#main');m.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();lock=''},{passive:true});
