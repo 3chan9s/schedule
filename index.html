@@ -333,7 +333,7 @@ async function createLabel(name,color,ord){const c=await api('/calendars',{metho
 const VIEWS={week:{n:7,t:'週',name:'週カレンダー',wk:1},'7d':{n:7,t:'7日',name:'週カレンダー（今日始まり）'},day:{n:1,t:'日',name:'日カレンダー'},'2d':{n:2,t:'2日',name:'2日表示'},'3d':{n:3,t:'3日',name:'3日表示'},'4d':{n:4,t:'4日',name:'4日表示'},'5d':{n:5,t:'5日',name:'5日表示'},'6d':{n:6,t:'6日',name:'6日表示'}};
 const VN=()=>VIEWS[view]?.n||1;
 function vStart(){const V=VIEWS[view];if(!V||!V.wk)return sel;const d=pd(sel);d.setDate(d.getDate()-((d.getDay()-cfg.week+7)%7));return ymd(d)}
-function drawDock(){if(view!=='month'&&!cfg.views.includes(view))view='month';const vs=['month',...Object.keys(VIEWS).filter(k=>cfg.views.includes(k))];$('#seg').innerHTML=vs.map(k=>`<button data-v="${k}" aria-pressed="${k===view}">${k==='month'?'月':VIEWS[k].t}</button>`).join('')}
+function drawDock(){if(view!=='month'&&!cfg.views.includes(view)){view='month';const d=pd(sel);cur=new Date(d.getFullYear(),d.getMonth(),1);setTimeout(()=>{render();loadEvents()},0)}const vs=['month',...Object.keys(VIEWS).filter(k=>cfg.views.includes(k))];$('#seg').innerHTML=vs.map(k=>`<button data-v="${k}" aria-pressed="${k===view}">${k==='month'?'月':VIEWS[k].t}</button>`).join('')}
 function range(){if(view==='month'){const s=new Date(cur);s.setDate(1-((cur.getDay()-cfg.week+7)%7));const e=new Date(s);e.setDate(e.getDate()+42);return[ymd(s),ymd(e)]}const s0=vStart();return[s0,addD(s0,VN())]}
 async function loadEvents(force){
  const[a,b]=range(),key=a+b+labels.length;if(!force&&key===loaded)return;
@@ -506,7 +506,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-f';
+const APPV='2026.12.06-g';
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
  if(!v){const objs=txt.match(/\{[^{}]*\}/g)||[];v=objs.map(o=>{try{return JSON.parse(o)}catch(_){return null}}).filter(Boolean)}}
