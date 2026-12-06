@@ -42,6 +42,15 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .c{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0 1px 3px;text-align:left;display:flex;flex-direction:column;gap:1px;overflow:hidden;align-items:stretch;min-height:0}
 .c:nth-child(7n){border-right:0}
 .c.out{background:var(--dim)}.c.out .n{opacity:.45}
+
+.c{overflow:visible}
+.lb.sp{visibility:hidden}
+.lb.mb{position:relative;z-index:1;border-radius:0;margin-right:-2px;overflow:visible}
+.lb.mb:not(.s){margin-left:-1px}
+.lb.mb.s{border-top-left-radius:3px;border-bottom-left-radius:3px}
+.lb.mb.e{border-top-right-radius:3px;border-bottom-right-radius:3px;margin-right:0}
+.lb.mb .mt{display:block;width:calc(var(--n) * 100% + (var(--n) - 1) * 2px);overflow:hidden;white-space:nowrap}
+.lb.mb.tm{background:none!important;border-radius:0;box-shadow:inset 0 -2px 0 var(--lc)}
 .c{position:relative}.c.sel::after{content:"";position:absolute;inset:0;border:2.5px solid var(--theme);pointer-events:none;z-index:2}
 .n{font-size:calc(var(--fs,10px) + 2px);line-height:1.25;padding:1px 2px 0 2px;margin:0 0 1px;font-weight:500;letter-spacing:-.06em;font-feature-settings:"palt";align-self:flex-start;border-radius:8px;text-align:left}.td .n{--q:calc(var(--fs,10px) + 10px);width:var(--q);height:var(--q);border-radius:0 0 100% 0;padding:1px 0 0 3px;margin:-1px 0 calc(-1 * var(--q) + var(--fs,10px) + 4px) -2px;text-align:left}
 .d0 .n,.hol .n{color:var(--sun)}.d6 .n{color:var(--sat)}
@@ -349,7 +358,7 @@ async function loadEvents(force){
  $('#ld').classList.remove('on');render()}
 function norm(e,l){const allDay=!!e.start?.date;let date,days=[],start='',end='';
  if(allDay){date=e.start.date;let d=date;const last=e.end?.date||addD(date,1);while(d<last&&days.length<62){days.push(d);d=addD(d,1)}}
- else{const s=new Date(e.start.dateTime),f=new Date(e.end?.dateTime||e.start.dateTime);date=ymd(s);days=[date];start=hm(s);end=hm(f);var endDate=ymd(f)}
+ else{const s=new Date(e.start.dateTime),f=new Date(e.end?.dateTime||e.start.dateTime);date=ymd(s);start=hm(s);end=hm(f);var endDate=ymd(f);let last=(f.getHours()===0&&f.getMinutes()===0&&endDate>date)?addD(endDate,-1):endDate;let d=date;while(d<=last&&days.length<62){days.push(d);d=addD(d,1)}if(!days.length)days=[date]}
  return{endDate:allDay?days[days.length-1]:endDate,id:e.id,cal:l.id,title:e.summary||'（タイトルなし）',memo:e.description||'',allDay,date,days,start,end,rec:e.recurringEventId||'',created:e.created||''}}
 
 // ---------- render ----------
@@ -357,6 +366,8 @@ const lab=id=>labels.find(l=>l.id===id)||{name:'',color:'#9a98a3'};
 const dayEv=ds=>evs.filter(e=>e.days.includes(ds)&&!hidden.includes(e.cal)).sort((x,y)=>(x.allDay===y.allDay?0:x.allDay?-1:1)||(x.allDay?0:x.start.localeCompare(y.start))||(labels.indexOf(lab(x.cal))-labels.indexOf(lab(y.cal)))||x.created.localeCompare(y.created));
 const cls=d=>{const ds=ymd(d);return' d'+d.getDay()+(hol[ds]?' hol':'')+(ds===ymd(new Date())?' td':'')};
 function chip(e,full){const c=lab(e.cal).color;return`<span class="lb${e.allDay?'':' tm'}" style="background:${esc(c)};--lc:${esc(c)}">${esc((!e.allDay&&full?e.start+' ':'')+e.title)}</span>`}
+function seg(e,ds,ci,wds){const c=lab(e.cal).color,st=e.days[0]===ds,en=e.days[e.days.length-1]===ds,show=st||ci===0;let n=0;for(let k=ci;k<wds.length&&e.days.includes(wds[k]);k++)n++;
+ return`<span class="lb mb${st?' s':''}${en?' e':''}${e.allDay?'':' tm'}" style="background:${esc(c)};--lc:${esc(c)};--n:${n}">${show?`<span class="mt">${esc(e.title)}</span>`:'&nbsp;'}</span>`}
 function render(){
  document.documentElement.style.setProperty('--theme',theme);document.body.style.setProperty('--theme',theme);document.querySelector('meta[name=theme-color]').content=theme;
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -364,9 +375,17 @@ function render(){
  if(view==='month'){
   $('#ttl').textContent=cur.getFullYear()+'.'+pad(cur.getMonth()+1);
   const s=new Date(cur);s.setDate(1-((cur.getDay()-cfg.week+7)%7));const r=[];
-  for(let i=0;i<42;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i);if(i===35&&d.getMonth()!==cur.getMonth())break;
-   const ds=ymd(d),ev=dayEv(ds),max=5;
-   r.push(`<button class="c${cls(d)}${d.getMonth()!==cur.getMonth()?' out':''}${open&&ds===sel?' sel':''}" data-d="${ds}" aria-label="${d.getMonth()+1}月${d.getDate()}日 予定${ev.length}件"><span class="n">${d.getDate()}</span>${ev.slice(0,max).map(e=>chip(e)).join('')}${ev.length>max?`<span class="more">ほか${ev.length-max}件</span>`:''}</button>`)}
+  const cells=[];for(let i=0;i<42;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i);if(i===35&&d.getMonth()!==cur.getMonth())break;cells.push(d)}
+  const SP='<span class="lb sp">&nbsp;</span>';
+  for(let w=0;w<cells.length;w+=7){const wk=cells.slice(w,w+7),wds=wk.map(ymd);
+   const multi=[...new Set(wds.flatMap(ds=>dayEv(ds).filter(e=>e.days.length>1)))].sort((a,b)=>a.days[0].localeCompare(b.days[0])||b.days.length-a.days.length);
+   const lanes=[],laneOf=new Map();
+   for(const e of multi){const occ=wds.filter(ds=>e.days.includes(ds));let l=0;while(lanes[l]&&occ.some(ds=>lanes[l].has(ds)))l++;(lanes[l]=lanes[l]||new Set());occ.forEach(ds=>lanes[l].add(ds));laneOf.set(e,l)}
+   wk.forEach((d,ci)=>{const ds=wds[ci],all=dayEv(ds),singles=all.filter(e=>e.days.length<=1),max=5;
+    const slots=[];for(let l=0;l<lanes.length;l++){const e=multi.find(m=>laneOf.get(m)===l&&m.days.includes(ds));slots.push(e?seg(e,ds,ci,wds):SP)}
+    while(slots.length&&slots[slots.length-1]===SP)slots.pop();
+    const items=[...slots,...singles.map(e=>chip(e))],shown=items.slice(0,max),hiddenN=all.length-shown.filter(x=>x!==SP).length;
+    r.push(`<button class="c${cls(d)}${d.getMonth()!==cur.getMonth()?' out':''}${open&&ds===sel?' sel':''}" data-d="${ds}" aria-label="${d.getMonth()+1}月${d.getDate()}日 予定${all.length}件"><span class="n">${d.getDate()}</span>${shown.join('')}${hiddenN>0?`<span class="more">ほか${hiddenN}件</span>`:''}</button>`)})}
   const wo=[0,1,2,3,4,5,6].map(i=>(i+cfg.week)%7);v.innerHTML=`<div class="wk">${wo.map(i=>`<span class="s${i}">${WD[i]}</span>`).join('')}</div><div class="grid${anim?' in-'+anim:''}">${r.join('')}</div>`;anim='';
  }else{
   const n=VN(),s=pd(vStart());
@@ -508,7 +527,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-i';
+const APPV='2026.12.06-j';
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
  if(!v){const objs=txt.match(/\{[^{}]*\}/g)||[];v=objs.map(o=>{try{return JSON.parse(o)}catch(_){return null}}).filter(Boolean)}}
@@ -519,10 +538,12 @@ $('#pfile').onchange=()=>{const fs=[...$('#pfile').files];if(!fs.length)return;i
 async function readPhotos(fs){if(!prAppend)prRaw=[];$('#prOk').textContent='追加';const keep=prAppend?prItems:[];prAppend=false;
  const def=(editing?null:form.cal)||(labels.find(l=>!l.main)||labels[0]||{}).id;
  $('#pr').classList.add('on');$('#prOk').disabled=true;const found=[];let err='';
- for(let k=0;k<fs.length;k++){$('#prBody').innerHTML=`<div class="pwait"><div class="spin" style="position:static;display:block;margin:0 auto 14px"></div>写真を読み取っています…${fs.length>1?`（${k+1}/${fs.length}枚目）`:''}</div>`;
-  try{const b64=await shrink(fs[k]);const list=cfg.ai==='claude'?await claudeRead(b64):await gemini(b64);
+ let done=0;const waitMsg=()=>`<div class="pwait"><div class="spin" style="position:static;display:block;margin:0 auto 14px"></div>写真を読み取っています…${fs.length>1?`（${done}/${fs.length}枚 完了）`:''}</div>`;$('#prBody').innerHTML=waitMsg();
+ const one=async f=>{try{const b64=await shrink(f);const list=cfg.ai==='claude'?await claudeRead(b64):await gemini(b64);
    found.push(...list.map(x=>({...x,date:normDate(x.date)})).filter(x=>x.date&&(x.title||'').trim()).map(x=>({on:true,allDay:true,date:x.date,title:x.title.trim(),start:normTime(String(x.start||'').split(/[-~〜–]/)[0]),end:normTime(x.end||String(x.start||'').split(/[-~〜–]/)[1]),cal:(labels.find(l=>x.label&&l.name===x.label)||{}).id||def})))}
-  catch(e){err=/load failed|failed to fetch|network/i.test(e.message)?'通信に失敗しました。電波の良い場所でもう一度試してください':e.message;if(/キー|上限|残高/.test(err))break}}
+  catch(e){err=/load failed|failed to fetch|network/i.test(e.message)?'通信に失敗しました。電波の良い場所でもう一度試してください':e.message}
+  done++;const w=document.querySelector('.pwait');if(w&&fs.length>1&&!/混み合|つないで|軽いモデル/.test(w.lastChild.textContent))w.lastChild.textContent=`写真を読み取っています…（${done}/${fs.length}枚 完了）`};
+ const q2=[...fs];await Promise.all([0,1,2].map(async()=>{while(q2.length){await one(q2.shift())}}));
  const seen=new Set(keep.map(x=>x.date+'|'+x.title));prItems=[...keep,...found.filter(x=>{const k=x.date+'|'+x.title;if(seen.has(k))return false;seen.add(k);return true})].sort((a,b)=>a.date.localeCompare(b.date));
  if(!prItems.length){$('#prBody').innerHTML=`<div class="pwait">${err?'読み取れませんでした。<br>'+esc(err):'予定が見つかりませんでした。<br>文字がはっきり写った写真で試してください。'}</div><div class="grp"><button class="srow center" id="prRetry">もう一度読み取る</button><button class="srow center" id="prMore">別の写真を選ぶ</button></div>${prRaw.length?`<details style="padding:16px"><summary style="color:var(--mute);font-size:13px">AIの返答を見る</summary><pre style="white-space:pre-wrap;font-size:11px;color:var(--mute)">${esc(prRaw.join('\n\n'))}</pre></details>`:''}`;return}
  await markDup();drawPr();if(err)toast('一部の写真を読み取れませんでした：'+err)}
@@ -534,7 +555,7 @@ function normDate(s){s=String(s||'').trim();const t=new Date();let m=s.match(/(\
  if(m){y=+m[1];mo=+m[2];d=+m[3]}else if(m=s.match(/(\d{1,2})\D+(\d{1,2})/)){mo=+m[1];d=+m[2];y=t.getFullYear();if(mo<t.getMonth()+1-2)y++}else return'';
  if(mo<1||mo>12||d<1||d>31)return'';return y+'-'+pad(mo)+'-'+pad(d)}
 function normTime(s){s=String(s||'');const m=s.match(/(\d{1,2})\s*[:：時]\s*(\d{2})?/);if(!m)return'';const hh=+m[1],mm=m[2]?+m[2]:(/時半/.test(s)?30:0);if(hh>29||mm>59)return'';return pad(Math.min(hh,23))+':'+pad(mm)}
-function shrink(file){return new Promise((ok,ng)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};img.onerror=()=>ng(new Error('画像を開けませんでした'));img.src=u})}
+function shrink(file){return new Promise((ok,ng)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=1400,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};img.onerror=()=>ng(new Error('画像を開けませんでした'));img.src=u})}
 async function gmodel(key){let m=ls.get('gmodel','');if(m)return m;
  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
   const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes('generateContent')&&/gemini-[\d.]+-flash$|gemini-[\d.]+-flash-(\d{3}|latest)$/.test(x.name)&&!/lite|image|tts|audio|live|exp|preview/.test(x.name)).map(x=>x.name.replace('models/',''));
@@ -552,7 +573,8 @@ function photoPrompt(){const t=new Date();return `この画像（シフト表・
 画像がカレンダーアプリの月表示のスクリーンショットの場合は、上部の「2026.12」のような表示から年と月を判断し、各マスの日付と、そのマスの中にあるすべての予定（色の帯の文字・時刻だけの文字）を1件ずつ、漏れなくすべて取り出してください。薄い灰色の日付は前月・翌月の日付です。1日に複数の予定があれば、それぞれ別の項目にしてください。`}
 async function gemini(b64){const key=ls.get('gkey',''),prompt=photoPrompt();let model=await gmodel(key),tries=0,lite=false;
  const body={contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0,maxOutputTokens:16384,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{dates_in_image:{type:'ARRAY',items:{type:'STRING'},description:'画像に写っている予定のある日付をすべて、上から順に'},total:{type:'INTEGER',description:'予定の件数'},events:{type:'ARRAY',items:{type:'OBJECT',properties:{date:{type:'STRING'},title:{type:'STRING'},start:{type:'STRING',description:'開始時刻 HH:MM'},end:{type:'STRING',description:'終了時刻 HH:MM'},label:{type:'STRING'}},required:['date','title'],propertyOrdering:['date','title','start','end','label']}}},required:['dates_in_image','total','events'],propertyOrdering:['dates_in_image','total','events']}}};
- while(true){tries++;
+ let think=true;
+ while(true){tries++;const gc=body.generationConfig;delete gc.thinkingConfig;if(think)gc.thinkingConfig=/gemini-2\./.test(model)?{thinkingBudget:0}:{thinkingLevel:'low'};
  const r=await netFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
  if(r.status===429){const msg=JSON.stringify(j.error||{});const daily=/PerDay|per_day|daily|per day/i.test(msg);
@@ -560,6 +582,7 @@ async function gemini(b64){const key=ls.get('gkey',''),prompt=photoPrompt();let 
   if(!daily&&tries<=2&&wait<=65){for(let s=wait;s>0;s--){const w=document.querySelector('.pwait');if(w)w.lastChild.textContent=`混み合っています。${s}秒後にもう一度試します…`;await new Promise(o=>setTimeout(o,1000))}continue}
   if(!lite){const lm=await gliteModel(key);if(lm&&lm!==model){model=lm;lite=true;const w=document.querySelector('.pwait');if(w)w.lastChild.textContent='上限に達したので、軽いモデルで読み取っています…';continue}}
   throw new Error(daily?'今日の無料枠を使い切りました。日本時間の17時ごろに回復します':'無料枠の上限に達しました。1分ほど待って試してください')}
+ if(r.status===400&&think&&/thinking/i.test(JSON.stringify(j.error||{}))){think=false;continue}
  if(!r.ok){if(r.status===404)ls.set('gmodel','');if(r.status===400||r.status===403)throw new Error('APIキーを確認してください（'+(j.error?.message||r.status)+'）');throw new Error(j.error?.message||('エラー '+r.status))}
  const c0=j.candidates?.[0]||{};const txt=(c0.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('')||'[]';prRaw.push(`[Gemini ${model}] 終了理由: ${c0.finishReason||'?'}\n`+txt);return parseList(txt)}}
 async function netFetch(u,o){for(let k=0;;k++){try{return await fetch(u,o)}catch(e){if(k>=2)throw new Error('通信に失敗しました。電波の良い場所で、アプリを開いたまま待ってからもう一度試してください');const w=document.querySelector('.pwait');if(w)w.lastChild.textContent='通信が切れたので、もう一度つないでいます…';await new Promise(r=>setTimeout(r,2500))}}}
