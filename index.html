@@ -95,6 +95,11 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .fab{width:48px;height:48px;border-radius:50%;background:var(--theme);color:#fff;font-size:28px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 10px #0003;flex:none}
 .modal{position:fixed;inset:0;background:#0006;display:none;z-index:10;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
+.ttlb{color:#fff;font:inherit;font-weight:600;padding:0 4px;height:36px;line-height:36px}
+#mp{align-items:flex-start}#mp .mpc{margin-top:calc(var(--hh,60px) + 6px);width:calc(100% - 24px);max-width:380px;border-radius:16px;padding:12px 14px 10px;box-shadow:0 10px 30px #0003;animation:mpIn .18s ease}@keyframes mpIn{from{opacity:0;transform:translateY(-8px)}}
+.mpy{display:flex;align-items:center;justify-content:space-between;padding:0 4px 8px}.mpy b{font-size:17px;font-weight:600}.mpy button{width:40px;height:36px;font-size:22px;color:var(--theme)}
+.mpg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mpg button{height:44px;border-radius:10px;background:var(--dim);font-size:15px;font-weight:500}.mpg button.now{color:var(--theme);font-weight:700}.mpg button.cur{background:var(--theme);color:#fff}
+.mpt{display:block;margin:10px auto 0;color:var(--theme);font-weight:600;font-size:14px;height:36px;padding:0 12px}
 .tint{position:fixed;left:0;right:0;bottom:0;height:4px;background:var(--bg);z-index:7;pointer-events:none}
 html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var(--kb,0px))}html.web .stb{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var(--kb,0px))}
 #ed.on .card{animation:cardUp .3s cubic-bezier(.2,.8,.2,1)}@keyframes cardUp{from{transform:translateY(100%)}}
@@ -215,7 +220,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 <div class="app" id="app">
 <header>
   <button class="ib" id="gear" aria-label="設定"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-  <h1><button class="arrow" id="prev" aria-label="前へ">‹</button><span id="ttl"></span><button class="arrow" id="next" aria-label="次へ">›</button></h1>
+  <h1><button class="arrow" id="prev" aria-label="前へ">‹</button><button id="ttl" class="ttlb" aria-label="月を選ぶ"></button><button class="arrow" id="next" aria-label="次へ">›</button></h1>
   <button class="today" id="tdy" aria-label="今日"><svg width="42" height="32" viewBox="0 0 46 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M38 30H17a11 11 0 0 1 0-22h21"/><path d="M33 3l5 5-5 5"/><text x="23" y="23" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" font-weight="500" font-family="-apple-system,Hiragino Sans,sans-serif">今日</text></svg></button>
 </header>
 <div class="note" id="note"></div>
@@ -288,6 +293,13 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
  <div class="card" style="padding:20px 18px calc(env(safe-area-inset-bottom) + 18px)">
   <p id="cfT" style="margin:0 0 12px;font-size:16px"></p>
   <div class="row2"><button class="btn ghost" id="cfN">やめる</button><button class="btn" id="cfY" style="background:var(--sun)">削除する</button></div>
+ </div>
+</div>
+<div class="modal" id="mp" role="dialog" aria-modal="true" aria-label="月を選ぶ">
+ <div class="card mpc">
+  <div class="mpy"><button id="mpP" aria-label="前の年">‹</button><b id="mpY"></b><button id="mpN" aria-label="次の年">›</button></div>
+  <div class="mpg" id="mpG"></div>
+  <button class="mpt" id="mpT">今日に戻る</button>
  </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -557,7 +569,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-u';
+const APPV='2026.12.06-v';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -703,6 +715,13 @@ function slideMonth(k){if(sliding)return;const t=document.querySelector('.mtrack
  sliding=true;const v=t.classList.contains('v'),size=v?t.clientHeight:t.clientWidth;mSet(-k*size,260);
  setTimeout(()=>{sliding=false;cur=new Date(cur.getFullYear(),cur.getMonth()+k,1);if($('#sheet').classList.contains('on'))closeSheet();else render();loadEvents()},270)}
 function step(k){if(view==='month'){slideMonth(k);return}sel=addD(sel,k*VN());render();loadEvents()}
+let mpY=0;const drawMp=()=>{const c=view==='month'?cur:pd(sel),t=new Date();$('#mpY').textContent=mpY+'年';$('#mpG').innerHTML=Array.from({length:12},(_,i)=>`<button data-mm="${i}" class="${mpY===c.getFullYear()&&i===c.getMonth()?'cur':''}${mpY===t.getFullYear()&&i===t.getMonth()?' now':''}">${i+1}月</button>`).join('')};
+const goMonth=(y,mo)=>{$('#mp').classList.remove('on');if(view==='month'){const k=(y-cur.getFullYear())*12+mo-cur.getMonth();if(!k)return;if(Math.abs(k)===1){slideMonth(k);return}cur=new Date(y,mo,1);if($('#sheet').classList.contains('on'))closeSheet();else render();loadEvents()}else{sel=ymd(new Date(y,mo,1));render();loadEvents()}};
+$('#ttl').onclick=()=>{mpY=(view==='month'?cur:pd(sel)).getFullYear();drawMp();$('#mp').classList.add('on')};
+$('#mpP').onclick=()=>{mpY--;drawMp()};$('#mpN').onclick=()=>{mpY++;drawMp()};
+$('#mpG').onclick=e=>{const b=e.target.closest('[data-mm]');if(b)goMonth(mpY,+b.dataset.mm)};
+$('#mpT').onclick=()=>{$('#mp').classList.remove('on');$('#tdy').click()};
+$('#mp').addEventListener('click',e=>{if(e.target===$('#mp'))$('#mp').classList.remove('on')});
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 let sx=0,sy=0,st=0,lock='';const m=$('#main');m.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();lock=''},{passive:true});
 m.addEventListener('touchmove',e=>{if(view!=='month'||sliding||e.touches.length>1)return;const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;
