@@ -171,6 +171,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 .pad{display:grid;grid-template-columns:repeat(3,72px);gap:16px 26px;margin-top:16px}
 .pad button{width:72px;height:72px;border-radius:50%;background:var(--dim);font-size:28px;font-weight:500}
 .pad #lkX,.pad [data-k=b]{background:none;font-size:13px;white-space:nowrap}.pad [data-k=b]{font-size:24px}
+.mvp{flex:1;min-height:0;overflow:hidden;position:relative}.mtrack{display:flex;width:100%;height:100%;transform:translateX(-100%);will-change:transform}.mtrack>.grid{flex:0 0 100%;width:100%;height:100%;overflow:hidden}.mtrack.v{flex-direction:column;transform:translateY(-100%)}
 .grid.in-l{animation:inl .22s ease}.grid.in-r{animation:inr .22s ease}.grid.in-u{animation:inu .22s ease}.grid.in-d{animation:ind .22s ease}
 @keyframes inl{from{transform:translateX(30%);opacity:.3}}@keyframes inr{from{transform:translateX(-30%);opacity:.3}}@keyframes inu{from{transform:translateY(25%);opacity:.3}}@keyframes ind{from{transform:translateY(-25%);opacity:.3}}
 
@@ -352,7 +353,8 @@ const VIEWS={week:{n:7,t:'週',name:'週カレンダー',wk:1},'7d':{n:7,t:'7日
 const VN=()=>VIEWS[view]?.n||1;
 function vStart(){const V=VIEWS[view];if(!V||!V.wk)return sel;const d=pd(sel);d.setDate(d.getDate()-((d.getDay()-cfg.week+7)%7));return ymd(d)}
 function drawDock(){if(view!=='month'&&!cfg.views.includes(view)){view='month';const d=pd(sel);cur=new Date(d.getFullYear(),d.getMonth(),1);setTimeout(()=>{render();loadEvents()},0)}const vs=['month',...Object.keys(VIEWS).filter(k=>cfg.views.includes(k))];$('#seg').innerHTML=vs.map(k=>`<button data-v="${k}" aria-pressed="${k===view}">${k==='month'?'月':VIEWS[k].t}</button>`).join('')}
-function range(){if(view==='month'){const s=new Date(cur);s.setDate(1-((cur.getDay()-cfg.week+7)%7));const e=new Date(s);e.setDate(e.getDate()+42);return[ymd(s),ymd(e)]}const s0=vStart();return[s0,addD(s0,VN())]}
+const gStart=c=>{const s=new Date(c);s.setDate(1-((c.getDay()-cfg.week+7)%7));return s};
+function range(){if(view==='month'){const s=gStart(new Date(cur.getFullYear(),cur.getMonth()-1,1)),e=gStart(new Date(cur.getFullYear(),cur.getMonth()+1,1));e.setDate(e.getDate()+42);return[ymd(s),ymd(e)]}const s0=vStart();return[s0,addD(s0,VN())]}
 async function loadEvents(force){
  const[a,b]=range(),key=a+b+labels.length;if(!force&&key===loaded)return;
  $('#ld').classList.add('on');
@@ -382,8 +384,8 @@ function render(){
  fit();applyCfg();drawDock();const v=$('#view'),open=$('#sheet').classList.contains('on');v.classList.toggle('mo',view==='month');
  if(view==='month'){
   $('#ttl').textContent=cur.getFullYear()+'.'+pad(cur.getMonth()+1);
-  const s=new Date(cur);s.setDate(1-((cur.getDay()-cfg.week+7)%7));const r=[];
-  const cells=[];for(let i=0;i<42;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i);if(i===35&&d.getMonth()!==cur.getMonth())break;cells.push(d)}
+  const mg=c=>{const s=gStart(c);const r=[];
+  const cells=[];for(let i=0;i<42;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i);if(i===35&&d.getMonth()!==c.getMonth())break;cells.push(d)}
   const SP='<span class="lb sp">&nbsp;</span>';
   for(let w=0;w<cells.length;w+=7){const wk=cells.slice(w,w+7),wds=wk.map(ymd);
    const multi=[...new Set(wds.flatMap(ds=>dayEv(ds).filter(e=>e.days.length>1)))].sort((a,b)=>a.days[0].localeCompare(b.days[0])||b.days.length-a.days.length);
@@ -393,8 +395,9 @@ function render(){
     const slots=[];for(let l=0;l<lanes.length;l++){const e=multi.find(m=>laneOf.get(m)===l&&m.days.includes(ds));slots.push(e?seg(e,ds,ci,wds):SP)}
     while(slots.length&&slots[slots.length-1]===SP)slots.pop();
     const items=[...slots,...singles.map(e=>chip(e))],shown=items.slice(0,max),hiddenN=all.length-shown.filter(x=>x!==SP).length;
-    r.push(`<button class="c${cls(d)}${d.getMonth()!==cur.getMonth()?' out':''}${open&&ds===sel?' sel':''}" data-d="${ds}" aria-label="${d.getMonth()+1}月${d.getDate()}日 予定${all.length}件"><span class="n">${d.getDate()}</span>${shown.join('')}${hiddenN>0?`<span class="more">ほか${hiddenN}件</span>`:''}</button>`)})}
-  const wo=[0,1,2,3,4,5,6].map(i=>(i+cfg.week)%7);v.innerHTML=`<div class="wk">${wo.map(i=>`<span class="s${i}">${WD[i]}</span>`).join('')}</div><div class="grid${anim?' in-'+anim:''}">${r.join('')}</div>`;anim='';
+    r.push(`<button class="c${cls(d)}${d.getMonth()!==c.getMonth()?' out':''}${open&&c===cur&&ds===sel?' sel':''}" data-d="${ds}" aria-label="${d.getMonth()+1}月${d.getDate()}日 予定${all.length}件"><span class="n">${d.getDate()}</span>${shown.join('')}${hiddenN>0?`<span class="more">ほか${hiddenN}件</span>`:''}</button>`)})}
+  return`<div class="grid">${r.join('')}</div>`};
+  const wo=[0,1,2,3,4,5,6].map(i=>(i+cfg.week)%7),Y=cur.getFullYear(),M=cur.getMonth();v.innerHTML=`<div class="wk">${wo.map(i=>`<span class="s${i}">${WD[i]}</span>`).join('')}</div><div class="mvp"><div class="mtrack${mAxis()==='v'?' v':''}">${mg(new Date(Y,M-1,1))}${mg(cur)}${mg(new Date(Y,M+1,1))}</div></div>`;anim='';
  }else{
   const n=VN(),s=pd(vStart());
   $('#ttl').textContent=s.getFullYear()+'.'+pad(s.getMonth()+1)+(n===1?'.'+pad(s.getDate()):'');
@@ -404,7 +407,7 @@ function render(){
  if(open)renderSheet()}
 function renderSheet(){const d=pd(sel);$('#shT').textContent=`${d.getMonth()+1}月${pad(d.getDate())}日（${WD[d.getDay()]}）${hol[sel]?' '+hol[sel]:''}`;
  $('#items').innerHTML=dayEv(sel).map(e=>`<div class="swr"><button class="swd" data-xe="${esc(e.id)}">削除</button><button class="it" data-e="${esc(e.id)}"><span class="dot" style="background:${esc(lab(e.cal).color)}"></span><span class="t">${e.allDay?'終日':esc(e.start)+'<br>'+esc(e.end)}</span><span class="ti">${esc(e.title)}</span></button><span class="handle ih2" aria-label="並べ替え">≡</span></div>`).join('')+`<button class="add2" data-add="${sel}">＋ この日に予定を追加</button>`}
-function openSheet(ds){sel=ds;$('#sheet').classList.add('on');$('#main').style.paddingBottom='40vh';render();const c=document.querySelector(`.c[data-d="${ds}"]`),m=$('#main');if(c){const mr=m.getBoundingClientRect(),cr=c.getBoundingClientRect(),vis=mr.height-$('#sheet').offsetHeight;let y=m.scrollTop;if(cr.bottom-mr.top>vis)y+=cr.bottom-mr.top-vis+4;else if(cr.top<mr.top)y-=mr.top-cr.top;m.scrollTo({top:y,behavior:'smooth'})}}
+function openSheet(ds){sel=ds;$('#sheet').classList.add('on');$('#main').style.paddingBottom='40vh';render();const c=document.querySelector('.c.sel')||document.querySelector(`.c[data-d="${ds}"]`),m=$('#main');if(c){const mr=m.getBoundingClientRect(),cr=c.getBoundingClientRect(),vis=mr.height-$('#sheet').offsetHeight;let y=m.scrollTop;if(cr.bottom-mr.top>vis)y+=cr.bottom-mr.top-vis+4;else if(cr.top<mr.top)y-=mr.top-cr.top;m.scrollTo({top:y,behavior:'smooth'})}}
 function closeSheet(){$('#sheet').classList.remove('on');$('#main').style.paddingBottom='';$('#main').scrollTop=0;render()}
 
 // ---------- editor ----------
@@ -548,7 +551,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-r';
+const APPV='2026.12.06-s';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -687,10 +690,22 @@ $('#gear').onclick=()=>{stStack=['main'];drawSt();$('#st').classList.add('on')};
 $('#login').onclick=()=>login(false);
 $('#shX').onclick=closeSheet;$('#fab').onclick=()=>openEd(null,sel);
 $('#tdy').onclick=()=>{const t=new Date();sel=ymd(t);cur=new Date(t.getFullYear(),t.getMonth(),1);render();loadEvents()};
-function step(k){if(view==='month'){anim=cfg.scroll==='v'?(k>0?'u':'d'):(k>0?'l':'r');cur=new Date(cur.getFullYear(),cur.getMonth()+k,1);if($('#sheet').classList.contains('on'))closeSheet()}else sel=addD(sel,k*VN());render();loadEvents()}
+const mAxis=()=>cfg.scroll==='v'&&!$('#sheet').classList.contains('on')?'v':'h';
+const mSet=(off,ms)=>{const t=document.querySelector('.mtrack');if(!t)return;const v=t.classList.contains('v');t.style.transition=ms?`transform ${ms}ms cubic-bezier(.25,.8,.3,1)`:'none';t.style.transform=v?`translateY(calc(-100% + ${off}px))`:`translateX(calc(-100% + ${off}px))`};
+let sliding=false;
+function slideMonth(k){if(sliding)return;const t=document.querySelector('.mtrack');if(!t){cur=new Date(cur.getFullYear(),cur.getMonth()+k,1);render();loadEvents();return}
+ sliding=true;const v=t.classList.contains('v'),size=v?t.clientHeight:t.clientWidth;mSet(-k*size,260);
+ setTimeout(()=>{sliding=false;cur=new Date(cur.getFullYear(),cur.getMonth()+k,1);if($('#sheet').classList.contains('on'))closeSheet();else render();loadEvents()},270)}
+function step(k){if(view==='month'){slideMonth(k);return}sel=addD(sel,k*VN());render();loadEvents()}
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
-let sx=0,sy=0;const m=$('#main');m.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
-m.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;const vmode=cfg.scroll==='v'&&view==='month'&&!$('#sheet').classList.contains('on');
+let sx=0,sy=0,st=0,lock='';const m=$('#main');m.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();lock=''},{passive:true});
+m.addEventListener('touchmove',e=>{if(view!=='month'||sliding||e.touches.length>1)return;const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;
+ if(!lock){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;const ax=Math.abs(dx)>Math.abs(dy)?'h':'v';lock=ax===mAxis()?ax:'x'}
+ if(lock==='h'||lock==='v'){e.preventDefault();mSet(lock==='h'?dx:dy,0)}},{passive:false});
+m.addEventListener('touchcancel',()=>{if(lock==='h'||lock==='v')mSet(0,220);lock=''},{passive:true});
+m.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+ if(view==='month'){if(lock==='h'||lock==='v'){const d=lock==='h'?dx:dy,t=document.querySelector('.mtrack'),size=lock==='h'?t.clientWidth:t.clientHeight,vel=Math.abs(d)/Math.max(1,Date.now()-st);
+   if(Math.abs(d)>size*0.2||(vel>0.35&&Math.abs(d)>30))slideMonth(d<0?1:-1);else mSet(0,220)}lock='';return}const vmode=cfg.scroll==='v'&&view==='month'&&!$('#sheet').classList.contains('on');
  if(vmode){if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.5)step(dy<0?1:-1)}else if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1)},{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')['#ed','#st'].forEach(s=>$(s).classList.remove('on'))});
 ['#ed','#st'].forEach(s=>$(s).addEventListener('click',e=>{if(e.target===$(s))$(s).classList.remove('on')}));
