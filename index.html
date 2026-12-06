@@ -424,12 +424,20 @@ const busy=on=>{saving=on;const s=$('#edS');s.disabled=on;s.classList.toggle('bu
 async function saveEd(){if(saving)return;if(!$('#fT').value.trim()){toast('タイトルを入れてください');$('#fT').focus();return}
  document.activeElement?.blur?.();busy(true);try{
  if(!editing){const d=$('#fD').value||sel,t=nt($('#fT').value);let dup=evs.some(e=>e.days.includes(d)&&nt(e.title)===t);if(!dup){try{dup=(await existingKeys(d,d)).has(d+'|'+t)}catch(e){}}if(dup&&!await ask('同じ日に同じ名前の予定がすでにあります。それでも追加しますか？','追加する')){busy(false);return}}
- const b=body(),cal=form.cal||labels[0]?.id;
+ let b=body();const cal=form.cal||labels[0]?.id;
  const down=slideDown($('#ed'));if(editing){const o=evs.find(e=>e.id===editing.id);if(o){o.title=b.summary||o.title;if(!editing.rec)o.cal=cal;render()}}
  try{if(!editing)await api('/calendars/'+E(cal)+'/events',{method:'POST',body:JSON.stringify(b)});
   else{let c=editing.cal;if(!editing.rec&&cal!==c){await api('/calendars/'+E(c)+'/events/'+E(editing.id)+'/move'+q({destination:cal}),{method:'POST'});c=cal}
-   if(editing.allDay!==form.allDay){b.start={...b.start,...(form.allDay?{dateTime:null,timeZone:null}:{date:null})};b.end={...b.end,...(form.allDay?{dateTime:null,timeZone:null}:{date:null})}}
-   await api('/calendars/'+E(c)+'/events/'+E(editing.id),{method:'PATCH',body:JSON.stringify(b)})}
+   if(editing.rec&&editing.allDay!==form.allDay){
+    // 繰り返しの1回分だけ終日⇔時間指定は変えられないので、シリーズ全体を変更する
+    const par=await api('/calendars/'+E(c)+'/events/'+E(editing.rec));const ps=par.start.date||ymd(new Date(par.start.dateTime));
+    const sp=(b.start.date||b.start.dateTime.slice(0,10)),ep=(b.end.date||b.end.dateTime.slice(0,10));const sh=x=>addD(ps,Math.round((pd(x)-pd(sp))/864e5));
+    const pb={summary:b.summary,description:b.description,start:{...b.start},end:{...b.end}};
+    if(form.allDay){pb.start={date:ps,dateTime:null,timeZone:null};pb.end={date:sh(ep),dateTime:null,timeZone:null}}
+    else{pb.start={...b.start,dateTime:ps+b.start.dateTime.slice(10),date:null};pb.end={...b.end,dateTime:sh(ep)+b.end.dateTime.slice(10),date:null}}
+    await api('/calendars/'+E(c)+'/events/'+E(editing.rec),{method:'PATCH',body:JSON.stringify(pb)});b=null}
+   else if(editing.allDay!==form.allDay){b.start={...b.start,...(form.allDay?{dateTime:null,timeZone:null}:{date:null})};b.end={...b.end,...(form.allDay?{dateTime:null,timeZone:null}:{date:null})}}
+   if(b)await api('/calendars/'+E(c)+'/events/'+E(editing.id),{method:'PATCH',body:JSON.stringify(b)})}
   sel=$('#fD').value||sel;if(view==='month'){const d=pd(sel);cur=new Date(d.getFullYear(),d.getMonth(),1)}
   await Promise.all([loadEvents(true).catch(()=>{}),down]);toast('保存しました')}
  catch(e){await down;if(e.message!=='auth'){$('#ed').classList.add('on');toast('保存できませんでした：'+e.message)}}
@@ -539,7 +547,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-o';
+const APPV='2026.12.06-p';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
