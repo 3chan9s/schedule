@@ -96,7 +96,7 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .modal{position:fixed;inset:0;background:#0006;display:none;z-index:10;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
 #ed.on .card{animation:cardUp .3s cubic-bezier(.2,.8,.2,1)}@keyframes cardUp{from{transform:translateY(100%)}}
-.modal.closing{background:#0000;transition:background .3s}.modal.closing .card{transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.8,.6)}
+.modal.closing{background:#0000;transition:background .2s}.modal.closing .card{transform:translateY(100%);transition:transform .2s cubic-bezier(.4,0,1,1)}
 #edS.busy{opacity:1;color:var(--mute);display:inline-flex;align-items:center;gap:5px}.spin{width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spn .7s linear infinite;display:inline-block}@keyframes spn{to{transform:rotate(360deg)}}
 .card{background:var(--paper);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding:0 0 calc(env(safe-area-inset-bottom) + 16px + var(--kb,0px))}
 .mh{position:sticky;top:0;background:var(--theme);color:#fff;display:grid;grid-template-columns:90px 1fr 90px;align-items:center;padding:9px 8px;font-weight:600;font-size:16px;text-align:center;z-index:1}
@@ -418,7 +418,7 @@ function body(){const t=$('#fT').value.trim(),d=$('#fD').value||sel,d2=($('#fD2'
  else{let s=$('#fS').value||'10:00',f=$('#fE').value||s;let ed=d2;if(d2+f<=d+s){const x=new Date(pd(d).getTime());const[h,m]=s.split(':').map(Number);x.setHours(h+1,m);f=hm(x);ed=ymd(x)}
   b.start={dateTime:`${d}T${s}:00`,timeZone:TZ};b.end={dateTime:`${ed}T${f}:00`,timeZone:TZ}}
  const r=$('#fR').value;if(!editing&&r)b.recurrence=['RRULE:FREQ='+r];return b}
-let saving=false;const slideDown=m=>new Promise(r=>{m.classList.add('closing');setTimeout(()=>{m.classList.remove('on','closing');r()},300)});
+let saving=false;const slideDown=m=>new Promise(r=>{m.classList.add('closing');setTimeout(()=>{m.classList.remove('on','closing');r()},200)});
 const busy=on=>{saving=on;const s=$('#edS');s.disabled=on;s.classList.toggle('busy',on);s.innerHTML=on?'<i class="spin"></i>保存中':'保存'};
 async function saveEd(){if(saving)return;if(!$('#fT').value.trim()){toast('タイトルを入れてください');$('#fT').focus();return}
  document.activeElement?.blur?.();busy(true);try{
@@ -429,8 +429,7 @@ async function saveEd(){if(saving)return;if(!$('#fT').value.trim()){toast('タ�
    if(editing.allDay!==form.allDay){b.start={...b.start,...(form.allDay?{dateTime:null,timeZone:null}:{date:null})};b.end={...b.end,...(form.allDay?{dateTime:null,timeZone:null}:{date:null})}}
    await api('/calendars/'+E(c)+'/events/'+E(editing.id),{method:'PATCH',body:JSON.stringify(b)})}
   sel=$('#fD').value||sel;if(view==='month'){const d=pd(sel);cur=new Date(d.getFullYear(),d.getMonth(),1)}
-  try{await loadEvents(true)}catch(e){}
-  await slideDown($('#ed'));toast('保存しました')}
+  await Promise.all([loadEvents(true).catch(()=>{}),slideDown($('#ed'))]);toast('保存しました')}
  catch(e){if(e.message!=='auth')toast('保存できませんでした：'+e.message)}
  busy(false)}catch(e){busy(false);throw e}}
 function ask(t,yes){return new Promise(r=>{$('#cfT').textContent=t;$('#cfY').textContent=yes||'削除する';$('#cfY').style.background=yes?'var(--theme)':'var(--sun)';$('#cf').classList.add('on');$('#cfY').onclick=()=>{$('#cf').classList.remove('on');r(true)};$('#cfN').onclick=()=>{$('#cf').classList.remove('on');r(false)}})}
@@ -538,7 +537,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-l';
+const APPV='2026.12.06-m';
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
  if(!v){const objs=txt.match(/\{[^{}]*\}/g)||[];v=objs.map(o=>{try{return JSON.parse(o)}catch(_){return null}}).filter(Boolean)}}
