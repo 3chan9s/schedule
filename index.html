@@ -95,6 +95,7 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .fab{width:48px;height:48px;border-radius:50%;background:var(--theme);color:#fff;font-size:28px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 10px #0003;flex:none}
 .modal{position:fixed;inset:0;background:#0006;display:none;z-index:10;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
+.tint{position:fixed;left:0;right:0;bottom:0;height:4px;background:var(--bg);z-index:7;pointer-events:none}
 html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var(--kb,0px))}html.web .stb{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var(--kb,0px))}
 #ed.on .card{animation:cardUp .3s cubic-bezier(.2,.8,.2,1)}@keyframes cardUp{from{transform:translateY(100%)}}
 .modal.closing{background:#0000;transition:background .2s}.modal.closing .card{transform:translateY(100%);transition:transform .2s cubic-bezier(.4,0,1,1)}
@@ -209,7 +210,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 .loading.on{display:block}
 </style>
 </head>
-<body>
+<body><div class="tint" aria-hidden="true"></div>
 <div class="app" id="app">
 <header>
   <button class="ib" id="gear" aria-label="設定"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -547,7 +548,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-q';
+const APPV='2026.12.06-r';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
