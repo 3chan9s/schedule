@@ -244,7 +244,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
    <div class="row"><input type="text" id="fT" placeholder="タイトル" autocomplete="off" aria-label="タイトル"></div>
    <button class="row" id="fCb" style="width:100%;text-align:left"><span class="rl">ラベル</span><span class="rv"><span class="dot" id="fCd"></span><span id="fCn"></span><span class="ch" style="font-size:18px;margin-left:2px">›</span></span></button>
   </div>
-  <p class="hint ih" id="fCh" hidden>くり返し予定のラベルは、Googleカレンダーで変更してください。</p>
+  <p class="hint ih" id="fCh" hidden>くり返しの予定は、ラベルや終日を変えるとすべての回が変わります。</p>
   <div class="grp">
    <div class="row"><span class="rl">終日</span><button class="tg" id="fA" role="switch" aria-checked="true" aria-label="終日"></button></div>
    <div class="row"><span class="rl">開始</span><span class="dt"><input type="date" id="fD" aria-label="開始日"><input type="time" id="fS" value="10:00" aria-label="開始時刻"></span></div>
@@ -410,7 +410,7 @@ function closeSheet(){$('#sheet').classList.remove('on');$('#main').style.paddin
 function openEd(e,ds){editing=e||null;form=e?{...e}:{title:'',date:ds||sel,endDate:ds||sel,allDay:true,start:'10:00',end:'11:00',cal:labels[0]?.id,memo:''};
  $('#edT').textContent=e?'予定の編集':'予定の追加';$('#fT').value=form.title;$('#fD').value=form.date;$('#fD2').value=form.endDate||form.date;$('#fS').value=form.start||'10:00';$('#fE').value=form.end||'11:00';$('#fR').value='';$('#fM').value=form.memo||'';
  const inst=!!(e&&e.rec);$('#fR').disabled=!!e;$('#fRh').hidden=!inst;$('#fCh').hidden=!inst;$('#edDg').hidden=!e;$('#lp').hidden=true;drawEd();$('#ed').classList.add('on')}
-function drawEd(){$('#fA').setAttribute('aria-checked',!!form.allDay);$('#fS').hidden=$('#fE').hidden=!!form.allDay;const lock=!!(editing&&editing.rec),cl=lab(form.cal);
+function drawEd(){$('#fA').setAttribute('aria-checked',!!form.allDay);$('#fS').hidden=$('#fE').hidden=!!form.allDay;const lock=false,cl=lab(form.cal);
  $('#fCn').textContent=cl.name;$('#fCd').style.background=cl.color;document.querySelector('#ed .card').style.setProperty('--theme',cl.color);
  $('#fCb').disabled=lock;$('#fCb').querySelector('.ch').style.visibility=lock?'hidden':'';
  $('#fC').innerHTML=labels.map(l=>`<button class="srow" data-c="${esc(l.id)}"><span class="sl"><span class="dot" style="background:${esc(l.color)}"></span>${esc(l.name)}</span>${l.id===form.cal?'<span class="ck">✓</span>':'<span class="ck"></span>'}</button>`).join('')}
@@ -425,9 +425,9 @@ async function saveEd(){if(saving)return;if(!$('#fT').value.trim()){toast('タ�
  document.activeElement?.blur?.();busy(true);try{
  if(!editing){const d=$('#fD').value||sel,t=nt($('#fT').value);let dup=evs.some(e=>e.days.includes(d)&&nt(e.title)===t);if(!dup){try{dup=(await existingKeys(d,d)).has(d+'|'+t)}catch(e){}}if(dup&&!await ask('同じ日に同じ名前の予定がすでにあります。それでも追加しますか？','追加する')){busy(false);return}}
  let b=body();const cal=form.cal||labels[0]?.id;
- const down=slideDown($('#ed'));if(editing){const o=evs.find(e=>e.id===editing.id);if(o){o.title=b.summary||o.title;if(!editing.rec)o.cal=cal;render()}}
+ const down=slideDown($('#ed'));const oCal=editing?.cal;if(editing){const o=evs.find(e=>e.id===editing.id);if(o){o.title=b.summary||o.title;o.cal=cal;render()}}
  try{if(!editing)await api('/calendars/'+E(cal)+'/events',{method:'POST',body:JSON.stringify(b)});
-  else{let c=editing.cal;if(!editing.rec&&cal!==c){await api('/calendars/'+E(c)+'/events/'+E(editing.id)+'/move'+q({destination:cal}),{method:'POST'});c=cal}
+  else{let c=oCal;if(cal!==c){await api('/calendars/'+E(c)+'/events/'+E(editing.rec||editing.id)+'/move'+q({destination:cal}),{method:'POST'});c=cal}
    if(editing.rec&&editing.allDay!==form.allDay){
     // 繰り返しの1回分だけ終日⇔時間指定は変えられないので、シリーズ全体を変更する
     const par=await api('/calendars/'+E(c)+'/events/'+E(editing.rec));const ps=par.start.date||ymd(new Date(par.start.dateTime));
@@ -440,7 +440,7 @@ async function saveEd(){if(saving)return;if(!$('#fT').value.trim()){toast('タ�
    if(b)await api('/calendars/'+E(c)+'/events/'+E(editing.id),{method:'PATCH',body:JSON.stringify(b)})}
   sel=$('#fD').value||sel;if(view==='month'){const d=pd(sel);cur=new Date(d.getFullYear(),d.getMonth(),1)}
   await Promise.all([loadEvents(true).catch(()=>{}),down]);toast('保存しました')}
- catch(e){await down;if(e.message!=='auth'){$('#ed').classList.add('on');toast('保存できませんでした：'+e.message)}}
+ catch(e){await down;loadEvents(true).catch(()=>{});if(e.message!=='auth'){$('#ed').classList.add('on');toast('保存できませんでした：'+e.message)}}
  busy(false)}catch(e){busy(false);throw e}}
 function ask(t,yes){return new Promise(r=>{$('#cfT').textContent=t;$('#cfY').textContent=yes||'削除する';$('#cfY').style.background=yes?'var(--theme)':'var(--sun)';$('#cf').classList.add('on');$('#cfY').onclick=()=>{$('#cf').classList.remove('on');r(true)};$('#cfN').onclick=()=>{$('#cf').classList.remove('on');r(false)}})}
 async function delEd(){if(!editing||!await ask(`「${editing.title}」を削除しますか？`))return;
@@ -547,7 +547,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-p';
+const APPV='2026.12.06-q';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
