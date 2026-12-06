@@ -103,7 +103,10 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .mpms button{height:32px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--ink)}.mpms button.on{background:var(--theme);color:#fff}
 .mpcal{padding:8px 10px 4px}.mpw,.mpd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.mpw span{font-size:11px;color:var(--mute);padding-bottom:4px}.mpw .s0{color:var(--sun)}.mpw .s6{color:var(--sat)}
 .mpd button{height:38px;display:grid;place-items:center;font-size:15px;font-weight:500;border-radius:50%;width:38px;margin:1px auto}.mpd .d0{color:var(--sun)}.mpd .d6{color:var(--sat)}.mpd .out{opacity:.3}.mpd .now{color:var(--theme);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--theme)}.mpd .on{background:var(--theme);color:#fff!important;box-shadow:none}
-.mpf{display:flex;justify-content:space-between;padding:2px 10px 0}.mpf button{height:36px;padding:0 12px;color:var(--theme);font-weight:600;font-size:14.5px}.mpf #mpX{color:var(--mute)}.mpf #mpOk{background:var(--theme);color:#fff;border-radius:18px;padding:0 20px}
+.mpf{display:flex;justify-content:space-between;padding:2px 10px 0}.mpf button{height:36px;padding:0 12px;color:var(--theme);font-weight:600;font-size:14.5px}.mpf #mpX,.mpf #tpX{color:var(--mute)}.mpf #tpOk{background:var(--theme);color:#fff;border-radius:18px;padding:0 20px}
+#tp{align-items:flex-start;background:#0004}#tp .mpc{margin-top:calc(var(--hh,60px) + 4px);width:calc(100% - 20px);max-width:400px;border-radius:18px;padding:12px 0 6px;box-shadow:0 12px 34px #0003;animation:mpIn .18s ease}
+.tpv{text-align:center;font-size:26px;font-weight:600;letter-spacing:.04em;padding:2px 0 6px;font-variant-numeric:tabular-nums}.tpl{font-size:12px;color:var(--mute);padding:6px 16px 4px}#tp .mpms{border-bottom:0;padding-bottom:6px}#tp .mpms button{font-variant-numeric:tabular-nums}
+.dtb{border:0;background:var(--dim);color:var(--ink);border-radius:7px;padding:4px 9px;font-size:15px;min-height:32px;font-variant-numeric:tabular-nums}.dtb[hidden]{display:none}.mpf #mpOk{background:var(--theme);color:#fff;border-radius:18px;padding:0 20px}
 .tint{position:fixed;left:0;right:0;bottom:0;height:4px;background:var(--bg);z-index:7;pointer-events:none}
 html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var(--kb,0px))}html.web .stb{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var(--kb,0px))}
 #ed.on .card{animation:cardUp .3s cubic-bezier(.2,.8,.2,1)}@keyframes cardUp{from{transform:translateY(100%)}}
@@ -258,8 +261,8 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
   <p class="hint ih" id="fCh" hidden>くり返しの予定は、ラベルや終日を変えるとすべての回が変わります。</p>
   <div class="grp">
    <div class="row"><span class="rl">終日</span><button class="tg" id="fA" role="switch" aria-checked="true" aria-label="終日"></button></div>
-   <div class="row"><span class="rl">開始</span><span class="dt"><input type="date" id="fD" aria-label="開始日"><input type="time" id="fS" value="10:00" aria-label="開始時刻"></span></div>
-   <div class="row"><span class="rl">終了</span><span class="dt"><input type="date" id="fD2" aria-label="終了日"><input type="time" id="fE" value="11:00" aria-label="終了時刻"></span></div>
+   <div class="row"><span class="rl">開始</span><span class="dt"><input type="hidden" id="fD"><input type="hidden" id="fS" value="10:00"><button type="button" class="dtb" id="bD" data-pk="fD" aria-label="開始日"></button><button type="button" class="dtb" id="bS" data-pk="fS" aria-label="開始時刻"></button></span></div>
+   <div class="row"><span class="rl">終了</span><span class="dt"><input type="hidden" id="fD2"><input type="hidden" id="fE" value="11:00"><button type="button" class="dtb" id="bD2" data-pk="fD2" aria-label="終了日"></button><button type="button" class="dtb" id="bE" data-pk="fE" aria-label="終了時刻"></button></span></div>
   </div>
   <div class="grp">
    <div class="row"><span class="rl">くり返し</span><select id="fR" aria-label="くり返し"><option value="">しない</option><option value="WEEKLY">毎週</option><option value="MONTHLY">毎月</option><option value="YEARLY">毎年</option></select></div>
@@ -305,6 +308,14 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
   <div class="mpms" id="mpMs"></div>
   <div class="mpcal"><div class="mpw" id="mpW"></div><div class="mpd" id="mpD"></div></div>
   <div class="mpf"><button id="mpX">閉じる</button><button id="mpOk">決定</button></div>
+ </div>
+</div>
+<div class="modal" id="tp" role="dialog" aria-modal="true" aria-label="時刻を選ぶ">
+ <div class="card mpc">
+  <div class="tpv" id="tpV"></div>
+  <div class="tpl">時</div><div class="mpms tph" id="tpH"></div>
+  <div class="tpl">分</div><div class="mpms" id="tpM"></div>
+  <div class="mpf"><button id="tpX">閉じる</button><button id="tpOk">決定</button></div>
  </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -433,7 +444,7 @@ function openEd(e,ds){editing=e||null;form=e?{...e}:{title:'',date:ds||sel,endDa
  const inst=!!(e&&e.rec);$('#fR').disabled=false;form.r0='';
  if(inst){const id=e.rec,cal=e.cal;form.r0='?';api('/calendars/'+E(cal)+'/events/'+E(id)).then(p=>{if(editing!==e)return;const m=/FREQ=(\w+)/.exec((p.recurrence||[]).find(x=>x.startsWith('RRULE'))||'');form.r0=m?m[1]:'';if(!form.rTouched)$('#fR').value=form.r0}).catch(()=>{})}
 $('#fRh').hidden=!inst;$('#fCh').hidden=!inst;$('#edDg').hidden=!e;$('#lp').hidden=true;drawEd();$('#ed').classList.add('on')}
-function drawEd(){$('#fA').setAttribute('aria-checked',!!form.allDay);$('#fS').hidden=$('#fE').hidden=!!form.allDay;const lock=false,cl=lab(form.cal);
+function drawEd(){$('#fA').setAttribute('aria-checked',!!form.allDay);$('#bS').hidden=$('#bE').hidden=!!form.allDay;syncDt();const lock=false,cl=lab(form.cal);
  $('#fCn').textContent=cl.name;$('#fCd').style.background=cl.color;document.querySelector('#ed .card').style.setProperty('--theme',cl.color);
  $('#fCb').disabled=lock;$('#fCb').querySelector('.ch').style.visibility=lock?'hidden':'';
  $('#fC').innerHTML=labels.map(l=>`<button class="srow" data-c="${esc(l.id)}"><span class="sl"><span class="dot" style="background:${esc(l.color)}"></span>${esc(l.name)}</span>${l.id===form.cal?'<span class="ck">✓</span>':'<span class="ck"></span>'}</button>`).join('')}
@@ -574,7 +585,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.07-b';
+const APPV='2026.12.07-d';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -720,7 +731,7 @@ function slideMonth(k){if(sliding)return;const t=document.querySelector('.mtrack
  sliding=true;const v=t.classList.contains('v'),size=v?t.clientHeight:t.clientWidth;mSet(-k*size,260);
  setTimeout(()=>{sliding=false;cur=new Date(cur.getFullYear(),cur.getMonth()+k,1);if($('#sheet').classList.contains('on'))closeSheet();else render();loadEvents()},270)}
 function step(k){if(view==='month'){slideMonth(k);return}sel=addD(sel,k*VN());render();loadEvents()}
-let mpY=0,mpM=0,mpDay='';
+let mpY=0,mpM=0,mpDay='',mpField='';
 const drawYears=()=>{const ty=new Date().getFullYear();let ys='';for(let y=ty-30;y<=ty+30;y++)ys+=`<button data-my="${y}" class="${y===mpY?'on':''}${y===ty?' now':''}">${y}</button>`;$('#mpYs').innerHTML=ys};
 const markYears=()=>document.querySelectorAll('#mpYs [data-my]').forEach(b=>b.classList.toggle('on',+b.dataset.my===mpY));
 const drawMp=()=>{const t=new Date();markYears();
@@ -734,12 +745,27 @@ const goPick=()=>{$('#mp').classList.remove('on');const y=mpY,mo=mpM,v=mpDay;
   if(v)openSheet(v);else{sel=ymd(cur);if($('#sheet').classList.contains('on'))closeSheet();else render()}if(k)loadEvents();return}
  if(v)sel=v;else{const f=new Date(y,mo,1);if(view==='7d'){const wd=new Date().getDay();f.setDate(f.getDate()-((f.getDay()-wd+7)%7))}sel=ymd(f)}
  render();loadEvents()};
-$('#ttl').onclick=()=>{const c=view==='month'?cur:pd(vStart());mpY=c.getFullYear();mpM=c.getMonth();mpDay='';drawYears();drawMp();$('#mp').classList.add('on');
+$('#ttl').onclick=()=>{const c=view==='month'?cur:pd(vStart());mpY=c.getFullYear();mpM=c.getMonth();mpDay='';mpField='';$('#mp .mpc').style.removeProperty('--theme');drawYears();drawMp();$('#mp').classList.add('on');
  const yb=$('#mpYs .on');if(yb){const w=$('#mpYs');w.scrollLeft=yb.offsetLeft-(w.clientWidth-yb.offsetWidth)/2}};
 $('#mpYs').onclick=e=>{const b=e.target.closest('[data-my]');if(b){mpY=+b.dataset.my;mpDay='';drawMp()}};
 $('#mpMs').onclick=e=>{const b=e.target.closest('[data-mm]');if(b){mpM=+b.dataset.mm;mpDay='';drawMp()}};
 $('#mpD').onclick=e=>{const b=e.target.closest('[data-md]');if(!b)return;const d=b.dataset.md;if(b.classList.contains('out')){const x=pd(d);mpY=x.getFullYear();mpM=x.getMonth()}mpDay=mpDay===d?'':d;drawMp()};
-$('#mpOk').onclick=goPick;$('#mpX').onclick=()=>$('#mp').classList.remove('on');
+$('#mpOk').onclick=()=>{if(!mpField){goPick();return}if(!mpDay){toast('日にちを選んでください');return}const f=$('#'+mpField);if(mpField==='fD'){const os=$('#fD').value,oe=$('#fD2').value||os;if(os){const span=Math.round((pd(oe)-pd(os))/864e5);$('#fD2').value=addD(mpDay,Math.max(0,span))}}f.value=mpDay;f.dispatchEvent(new Event('change'));$('#mp').classList.remove('on');syncDt()};
+const WDJ='日月火水木金土';
+function syncDt(){const fd=v=>{if(!v)return'';const d=pd(v);return`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}（${WDJ[d.getDay()]}）`};
+ $('#bD').textContent=fd($('#fD').value);$('#bD2').textContent=fd($('#fD2').value||$('#fD').value);$('#bS').textContent=$('#fS').value||'10:00';$('#bE').textContent=$('#fE').value||'11:00'}
+let tpField='',tpH=0,tpMi=0;
+const drawTp=()=>{$('#tpV').textContent=pad(tpH)+':'+pad(tpMi);$('#tpH').innerHTML=Array.from({length:24},(_,i)=>`<button data-th="${i}" class="${i===tpH?'on':''}">${i}</button>`).join('');
+ $('#tpM').innerHTML=Array.from({length:12},(_,i)=>`<button data-tm="${i*5}" class="${i*5===tpMi?'on':''}">${pad(i*5)}</button>`).join('')};
+$('#tpH').onclick=e=>{const b=e.target.closest('[data-th]');if(b){tpH=+b.dataset.th;drawTp()}};
+$('#tpM').onclick=e=>{const b=e.target.closest('[data-tm]');if(b){tpMi=+b.dataset.tm;drawTp()}};
+$('#tpX').onclick=()=>$('#tp').classList.remove('on');$('#tp').addEventListener('click',e=>{if(e.target===$('#tp'))$('#tp').classList.remove('on')});
+$('#tpOk').onclick=()=>{const v=pad(tpH)+':'+pad(tpMi);$('#'+tpField).value=v;
+ if(tpField==='fS'){const sd=$('#fD').value,ed=$('#fD2').value||sd,e=$('#fE').value||'';if(ed===sd&&e<=v){const x=new Date(2000,0,1,tpH+1,tpMi);$('#fE').value=x.getDate()>1?'23:59':hm(x)}}
+ $('#tp').classList.remove('on');syncDt()};
+document.querySelector('#ed').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const k=b.dataset.pk,lc=lab(form.cal)?.color||'';$('#mp .mpc').style.setProperty('--theme',lc);$('#tp .mpc').style.setProperty('--theme',lc);
+ if(k==='fS'||k==='fE'){tpField=k;const[a,c]=($('#'+k).value||'10:00').split(':').map(Number);tpH=a;tpMi=c;drawTp();$('#tp').classList.add('on');return}
+ const v=$('#'+k).value||$('#fD').value||sel;mpField=k;mpDay=v;const d=pd(v);mpY=d.getFullYear();mpM=d.getMonth();drawYears();drawMp();$('#mp').classList.add('on');const yb=$('#mpYs .on');if(yb){const w=$('#mpYs');w.scrollLeft=yb.offsetLeft-(w.clientWidth-yb.offsetWidth)/2}});$('#mpX').onclick=()=>$('#mp').classList.remove('on');
 $('#mp').addEventListener('click',e=>{if(e.target===$('#mp'))$('#mp').classList.remove('on')});
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 let sx=0,sy=0,st=0,lock='';const m=$('#main');m.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();lock=''},{passive:true});
