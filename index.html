@@ -132,7 +132,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 .rl{flex:none}.rs{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mute)}.rs .dot{width:8px;height:8px}.rv{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:15px}.rv .dot{width:10px;height:10px}
 .row input[type=text]{border:0;background:none;width:100%;font-size:17px;padding:4px 0;outline:none}
 .row textarea{border:0;background:none;width:100%;font-size:16px;padding:10px 0;resize:vertical;outline:none;min-height:70px}
-.row select{-webkit-appearance:none;appearance:none;border:0;outline:none;box-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='16' viewBox='0 0 10 16' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 1px center/10px 16px;color:var(--mute);font-size:15px;text-align:right;text-align-last:right;direction:rtl;min-height:40px;padding:0 17px 0 0;margin-right:-2px;-webkit-tap-highlight-color:transparent}.row select:focus,.row select:focus-visible{outline:none;box-shadow:none}.row select option{direction:ltr}
+.row select{-webkit-appearance:none;appearance:none;border:0;outline:none;box-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='16' viewBox='0 0 10 16' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 1px center/10px 16px;color:var(--mute);font-size:15px;text-align:right;text-align-last:right;flex:1;min-height:40px;padding:0 17px 0 0;margin-right:-2px;-webkit-tap-highlight-color:transparent}.row select:focus,.row select:focus-visible{outline:none;box-shadow:none}
 .dt{display:flex;gap:6px;justify-content:flex-end}
 .dt input{border:0;background:var(--dim);color:var(--ink);border-radius:7px;padding:4px 9px;font-size:15px;min-height:32px}
 .lpick{position:absolute;inset:0;z-index:3;background:light-dark(#f2f2f7,#000);overflow-y:auto;border-radius:inherit}.lpick[hidden]{display:none}.card.ios{position:relative}.dotsrow{padding:6px 16px 8px 15px}.dots{display:flex;flex-wrap:wrap;gap:10px;padding:3px}
@@ -257,7 +257,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
    <div class="row"><textarea id="fM" rows="3" placeholder="メモ" aria-label="メモ"></textarea></div>
   </div>
   <div class="grp"><button class="srow center" id="photo" type="button" style="gap:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg>写真から予定を追加</button><input type="file" id="pfile" accept="image/*" multiple hidden></div>
-  <p class="hint ih" id="fRh" hidden>くり返し予定のこの回だけを編集します。</p>
+  <p class="hint ih" id="fRh" hidden>名前・時間・メモはこの回だけ変わります。くり返しを「しない」にすると、この回で終わります。</p>
   <div class="grp" id="edDg" hidden><button class="del" id="edD">この予定を削除</button></div>
  </div>
 </div>
@@ -412,8 +412,10 @@ function closeSheet(){$('#sheet').classList.remove('on');$('#main').style.paddin
 
 // ---------- editor ----------
 function openEd(e,ds){editing=e||null;form=e?{...e}:{title:'',date:ds||sel,endDate:ds||sel,allDay:true,start:'10:00',end:'11:00',cal:labels[0]?.id,memo:''};
- $('#edT').textContent=e?'予定の編集':'予定の追加';$('#fT').value=form.title;$('#fD').value=form.date;$('#fD2').value=form.endDate||form.date;$('#fS').value=form.start||'10:00';$('#fE').value=form.end||'11:00';$('#fR').value='';$('#fM').value=form.memo||'';
- const inst=!!(e&&e.rec);$('#fR').disabled=!!e;$('#fRh').hidden=!inst;$('#fCh').hidden=!inst;$('#edDg').hidden=!e;$('#lp').hidden=true;drawEd();$('#ed').classList.add('on')}
+ $('#edT').textContent=e?'予定の編集':'予定の追加';$('#fT').value=form.title;$('#fD').value=form.date;$('#fD2').value=form.endDate||form.date;$('#fS').value=form.start||'10:00';$('#fE').value=form.end||'11:00';$('#fR').value='';$('#fR').onchange=()=>{form.rTouched=true};$('#fM').value=form.memo||'';
+ const inst=!!(e&&e.rec);$('#fR').disabled=false;form.r0='';
+ if(inst){const id=e.rec,cal=e.cal;form.r0='?';api('/calendars/'+E(cal)+'/events/'+E(id)).then(p=>{if(editing!==e)return;const m=/FREQ=(\w+)/.exec((p.recurrence||[]).find(x=>x.startsWith('RRULE'))||'');form.r0=m?m[1]:'';if(!form.rTouched)$('#fR').value=form.r0}).catch(()=>{})}
+$('#fRh').hidden=!inst;$('#fCh').hidden=!inst;$('#edDg').hidden=!e;$('#lp').hidden=true;drawEd();$('#ed').classList.add('on')}
 function drawEd(){$('#fA').setAttribute('aria-checked',!!form.allDay);$('#fS').hidden=$('#fE').hidden=!!form.allDay;const lock=false,cl=lab(form.cal);
  $('#fCn').textContent=cl.name;$('#fCd').style.background=cl.color;document.querySelector('#ed .card').style.setProperty('--theme',cl.color);
  $('#fCb').disabled=lock;$('#fCb').querySelector('.ch').style.visibility=lock?'hidden':'';
@@ -441,7 +443,11 @@ async function saveEd(){if(saving)return;if(!$('#fT').value.trim()){toast('タ�
     else{pb.start={...b.start,dateTime:ps+b.start.dateTime.slice(10),date:null};pb.end={...b.end,dateTime:sh(ep)+b.end.dateTime.slice(10),date:null}}
     await api('/calendars/'+E(c)+'/events/'+E(editing.rec),{method:'PATCH',body:JSON.stringify(pb)});b=null}
    else if(editing.allDay!==form.allDay){b.start={...b.start,...(form.allDay?{dateTime:null,timeZone:null}:{date:null})};b.end={...b.end,...(form.allDay?{dateTime:null,timeZone:null}:{date:null})}}
-   if(b)await api('/calendars/'+E(c)+'/events/'+E(editing.id),{method:'PATCH',body:JSON.stringify(b)})}
+   if(b)await api('/calendars/'+E(c)+'/events/'+E(editing.id),{method:'PATCH',body:JSON.stringify(b)});
+   const nr=$('#fR').value;if(form.rTouched&&form.r0!=='?'&&nr!==form.r0){
+    if(!editing.rec){if(nr)await api('/calendars/'+E(c)+'/events/'+E(editing.id),{method:'PATCH',body:JSON.stringify({recurrence:['RRULE:FREQ='+nr]})})}
+    else{const d=editing.date.replace(/-/g,''),rule=nr?'RRULE:FREQ='+nr:'RRULE:FREQ='+form.r0+';UNTIL='+(editing.allDay?d:d+'T235959Z');
+     await api('/calendars/'+E(c)+'/events/'+E(editing.rec),{method:'PATCH',body:JSON.stringify({recurrence:[rule]})})}}}
   sel=$('#fD').value||sel;if(view==='month'){const d=pd(sel);cur=new Date(d.getFullYear(),d.getMonth(),1)}
   await Promise.all([loadEvents(true).catch(()=>{}),down]);toast('保存しました')}
  catch(e){await down;loadEvents(true).catch(()=>{});if(e.message!=='auth'){$('#ed').classList.add('on');toast('保存できませんでした：'+e.message)}}
@@ -551,7 +557,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-t';
+const APPV='2026.12.06-u';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
