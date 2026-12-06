@@ -104,7 +104,8 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .mpcal{padding:8px 10px 4px}.mpw,.mpd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.mpw span{font-size:11px;color:var(--mute);padding-bottom:4px}.mpw .s0{color:var(--sun)}.mpw .s6{color:var(--sat)}
 .mpd button{height:38px;display:grid;place-items:center;font-size:15px;font-weight:500;border-radius:50%;width:38px;margin:1px auto}.mpd .d0{color:var(--sun)}.mpd .d6{color:var(--sat)}.mpd .out{opacity:.3}.mpd .now{color:var(--theme);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--theme)}.mpd .on{background:var(--theme);color:#fff!important;box-shadow:none}
 .mpf{display:flex;justify-content:space-between;padding:2px 10px 0}.mpf button{height:36px;padding:0 12px;color:var(--theme);font-weight:600;font-size:14.5px}.mpf #mpX,.mpf #tpX{color:var(--mute)}.mpf #tpOk{background:var(--theme);color:#fff;border-radius:18px;padding:0 20px}
-#tp{align-items:flex-start;background:#0004}#tp .mpc{margin-top:calc(var(--hh,60px) + 4px);width:calc(100% - 20px);max-width:400px;border-radius:18px;padding:12px 0 6px;box-shadow:0 12px 34px #0003;animation:mpIn .18s ease}
+#dp{align-items:flex-start;background:#0004}.dcol.dy{width:92px}.dcol.dmo{width:62px}.dcol.dd{width:128px}.dcol div{white-space:nowrap;overflow:hidden}.mpf #dpX{color:var(--mute)}.mpf #dpOk{background:var(--theme);color:#fff;border-radius:18px;padding:0 20px}#dp .tpv{font-size:21px}
+#tp{align-items:flex-start;background:#0004}#tp .mpc,#dp .mpc{margin-top:calc(var(--hh,60px) + 4px);width:calc(100% - 20px);max-width:400px;border-radius:18px;padding:12px 0 6px;box-shadow:0 12px 34px #0003;animation:mpIn .18s ease}
 .drum{position:relative;display:flex;justify-content:center;align-items:center;height:190px;margin:2px 16px 10px;isolation:isolate}.dband{position:absolute;left:0;right:0;top:76px;height:38px;border-radius:10px;background:var(--dim);z-index:-1}
 .dcol{width:84px;height:190px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;padding:76px 0;box-sizing:border-box;-webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);overscroll-behavior:contain;touch-action:pan-y}.dcol::-webkit-scrollbar{display:none}
 .dcol div{height:38px;line-height:38px;text-align:center;scroll-snap-align:center;font-size:21px;color:var(--mute);font-variant-numeric:tabular-nums;cursor:pointer}.dcol div.on{color:var(--ink);font-weight:600;font-size:23px}.dsep{font-size:22px;font-weight:600;padding:0 6px}
@@ -320,6 +321,13 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
   <div class="mpf"><button id="tpX">閉じる</button><button id="tpOk">決定</button></div>
  </div>
 </div>
+<div class="modal" id="dp" role="dialog" aria-modal="true" aria-label="日付を選ぶ">
+ <div class="card mpc">
+  <div class="tpv" id="dpV"></div>
+  <div class="drum"><div class="dband"></div><div class="dcol dy" id="dY"></div><div class="dcol dmo" id="dMo"></div><div class="dcol dd" id="dDy"></div></div>
+  <div class="mpf"><button id="dpX">閉じる</button><button id="dpOk">決定</button></div>
+ </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -343,7 +351,7 @@ const API='https://www.googleapis.com/calendar/v3';
 const SCOPE='https://www.googleapis.com/auth/calendar';
 
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem('koyomi.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('koyomi.'+k,JSON.stringify(v))}catch(e){}}};
-let tok=ls.get('tok',null),labels=[],primary=null,evs=[],hol={},loaded='',view='month',sel=ymd(new Date()),editing=null,form={},theme=ls.get('theme',THM[0]),cfg={mode:'auto',scroll:'h',fs:10,week:0,pass:'',views:['7d','day'],ai:'gemini',...ls.get('cfg',{})},hidden=ls.get('hidden',[]),stStack=['main'],lockMode='',lockBuf='',lockFirst='';
+let tok=ls.get('tok',null),labels=[],primary=null,evs=[],hol={},loaded='',view='month',sel=ymd(new Date()),editing=null,form={},theme=ls.get('theme',THM[0]),cfg={mode:'auto',scroll:'h',fs:10,week:0,pass:'',views:['7d','day'],ai:'gemini',step:5,dpick:'cal',endMove:'keep',...ls.get('cfg',{})},hidden=ls.get('hidden',[]),stStack=['main'],lockMode='',lockBuf='',lockFirst='';
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 
 // ---------- Google API ----------
@@ -500,6 +508,7 @@ function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.que
  if(pg==='main'){
   x=`<div class="gh">全体</div><div class="grp">${srow('カレンダー設定','','data-go="cal"')}${srow('テーマカラー',`<span class="sq" style="background:${esc(theme)}"></span>`,'data-go="theme"')}${srow('パスコードロック',cfg.pass?'ON':'OFF','data-go="pass"')}${srow('外観',MODES[cfg.mode],'data-go="mode"')}</div>
   <div class="gh">カレンダー表示</div><div class="grp">${srow('月カレンダー',SCR[cfg.scroll],'data-go="scroll"')}${srow('予定・日付の文字サイズ',cfg.fs+'pt','data-go="fs"')}${srow('カスタムカレンダー',cfg.views.length?Object.keys(VIEWS).filter(k=>cfg.views.includes(k)).map(k=>VIEWS[k].t).join(','):'なし','data-go="views"')}${srow('週の開始日',WKS[cfg.week],'data-go="week"')}</div>
+  <div class="gh">予定の作成</div><div class="grp">${srow('予定作成の時間間隔',cfg.step+'分','data-go="step"')}${srow('日時の選択方法',cfg.dpick==='drum'?'ドラムロール':'カレンダー','data-go="dpick"')}</div>
   <div class="gh">写真から追加</div><div class="grp">${srow('読み取りに使うAI',(cfg.ai==='claude'?'Claude':'Gemini')+(ls.get(cfg.ai==='claude'?'ckey':'gkey','')?'':'（キー未設定）'),'data-go="ai"')}</div>
   <div class="gh">アカウント</div><div class="grp"><div class="srow"><span class="sl" style="font-size:14px">${esc(primary?primary.id:'')}</span></div><button class="srow red" id="logout">ログアウト</button></div><div class="gh" style="text-align:center">バージョン ${APPV}</div>`}
  else if(pg==='cal'){t='カレンダー設定';$('#stR').textContent=calEdit?'完了':'編集';
@@ -523,6 +532,8 @@ function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.que
  else if(pg==='gkey'){t='Gemini APIキー';x=`<div class="gh">写真（シフト表など）から予定を読み取るのに使います</div><div class="grp"><div class="srow"><input class="keyin" id="gkIn" type="password" value="${esc(ls.get('gkey',''))}" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div><div class="grp"><button class="srow center" id="gkSave">保存</button>${ls.get('gkey','')?'<button class="srow red" id="gkDel">キーを削除</button>':''}</div><div class="gh" style="line-height:1.6">キーの取り方：<br>1. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--theme)">Google AI Studio</a> をGoogleアカウントで開く<br>2. 「APIキーを作成」を押してコピー<br>3. 上に貼り付けて「保存」<br><br>キーはこのiPhoneにだけ保存されます。読み取りのとき、写真はGoogleのGeminiに送られます。無料枠には1日の回数制限があります。</div>`}
  else if(pg==='views'){t='カスタムカレンダー';x=`<div class="gh">月の隣に表示するものを選べます（3つまで）</div><div class="grp">${Object.entries(VIEWS).map(([k,v])=>`<button class="srow" data-vw="${k}"><span class="sl">${v.name}</span>${cfg.views.includes(k)?ck:noCk}</button>`).join('')}</div>`}
  else if(pg==='week'){t='週の開始日';x=pick(cfg.week,[[0,'日曜日'],[1,'月曜日']],'week')}
+ else if(pg==='step'){t='予定作成の時間間隔';x='<div class="gh">時刻を選ぶときの「分」の刻み</div>'+pick(cfg.step,[1,5,10,15,30].map(n=>[n,n+'分']),'step')}
+ else if(pg==='dpick'){t='日時の選択方法';x='<div class="gh">日付の選択方法</div>'+pick(cfg.dpick,[['drum','ドラムロール'],['cal','カレンダー']],'dpick')+'<div class="gh">開始時刻を変更した時の動作</div>'+pick(cfg.endMove,[['keep','終了時刻は変更しない'],['shift','開始時刻にあわせて終了時刻も変更する']],'endMove')}
  $('#stT').textContent=t;b.innerHTML=x;b.scrollTop=0}
 let stEdit=null,stDraftColor='',calEdit=false;
 $('#stBody').addEventListener('click',e=>{const lb=e.target.closest('label.srow');if(lb){e.preventDefault();lb.querySelector('input').click()}});
@@ -544,7 +555,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
  if(d.del!==undefined){const l=labels[+d.del];if(!l||l.main)return;if(!await ask(`「${l.name}」を削除しますか？ このカレンダーの予定もすべて削除されます。`))return;
   try{await api('/calendars/'+E(l.id),{method:'DELETE'});await loadLabels();drawSt();loaded='';await loadEvents(true);toast('削除しました')}catch(e){if(e.message!=='auth')toast('削除できませんでした')}return}
  if(d.pc){const n=$('#lbN').value;stDraftColor=d.pc;drawSt();$('#lbN').value=n;return}
- if(d.set){const v=d.val;if(d.set==='theme'){theme=v;ls.set('theme',theme)}else{cfg[d.set]=['fs','week'].includes(d.set)?+v:v;saveCfg()}if(d.set==='week'){loaded=''}drawSt();render();if(d.set==='week')loadEvents();return}
+ if(d.set){const v=d.val;if(d.set==='theme'){theme=v;ls.set('theme',theme)}else{cfg[d.set]=['fs','week','step'].includes(d.set)?+v:v;saveCfg()}if(d.set==='week'){loaded=''}drawSt();render();if(d.set==='week')loadEvents();return}
  if(t.id==='gkSave'){const v=$('#gkIn').value.trim();ls.set('gkey',v);ls.set('gmodel','');toast(v?'保存しました':'キーを削除しました');stStack.pop();drawSt();return}
  if(t.id==='ckSave'){const v=$('#ckIn').value.trim();ls.set('ckey',v);toast(v?'保存しました':'キーを削除しました');stStack.pop();drawSt();return}
  if(t.id==='ckDel'){ls.set('ckey','');toast('キーを削除しました');drawSt();return}
@@ -587,7 +598,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.07-e';
+const APPV='2026.12.07-f';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -759,20 +770,33 @@ function syncDt(){const fd=v=>{if(!v)return'';const d=pd(v);return`${d.getFullYe
 let tpField='',tpH=0,tpMi=0;
 const IH=38;
 const drawTp=()=>{$('#tpV').textContent=pad(tpH)+':'+pad(tpMi)};
-const fillCol=(el,n)=>{el.innerHTML=Array.from({length:n},(_,i)=>`<div data-i="${i}">${pad(i)}</div>`).join('')};
-fillCol($('#dH'),24);fillCol($('#dM'),60);
 const markCol=(el,i)=>el.querySelectorAll('div').forEach((d,k)=>d.classList.toggle('on',k===i));
-[['#dH',24,v=>tpH=v],['#dM',60,v=>tpMi=v]].forEach(([s,n,set])=>{const el=$(s);let t=0;
- el.addEventListener('scroll',()=>{const i=Math.max(0,Math.min(n-1,Math.round(el.scrollTop/IH)));set(i);markCol(el,i);drawTp()},{passive:true});
- el.addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(d)el.scrollTo({top:+d.dataset.i*IH,behavior:'smooth'})})});
-const setDrum=()=>{$('#dH').scrollTop=tpH*IH;$('#dM').scrollTop=tpMi*IH;markCol($('#dH'),tpH);markCol($('#dM'),tpMi);drawTp()};
+function drumInit(el,onCh){el.addEventListener('scroll',()=>{const v=el._v;if(!v)return;const i=Math.max(0,Math.min(v.length-1,Math.round(el.scrollTop/IH)));if(i!==el._i){el._i=i;markCol(el,i);onCh(v[i])}},{passive:true});
+ el.addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(d)el.scrollTo({top:+d.dataset.i*IH,behavior:'smooth'})})}
+function drumSet(el,vals,lab,val){el._v=vals;el.innerHTML=vals.map((v,i)=>`<div data-i="${i}">${lab(v)}</div>`).join('');let i=vals.indexOf(val);if(i<0)i=0;el._i=i;el.scrollTop=i*IH;markCol(el,i)}
+drumInit($('#dH'),v=>{tpH=v;drawTp()});drumInit($('#dM'),v=>{tpMi=v;drawTp()});
+const setDrum=()=>{const st=cfg.step||5,mins=Array.from({length:Math.ceil(60/st)},(_,i)=>i*st);if(!mins.includes(tpMi))tpMi=mins.reduce((a,b)=>Math.abs(b-tpMi)<Math.abs(a-tpMi)?b:a,0);
+ drumSet($('#dH'),Array.from({length:24},(_,i)=>i),pad,tpH);drumSet($('#dM'),mins,pad,tpMi);drawTp()};
+let dpY=2026,dpM=0,dpD=1,dpField='';
+const dimOf=(y,m)=>new Date(y,m+1,0).getDate();
+const drawDpV=()=>{const d=new Date(dpY,dpM,dpD);$('#dpV').textContent=`${dpY}年${dpM+1}月${dpD}日（${'日月火水木金土'[d.getDay()]}）`};
+const fillDays=()=>{const n=dimOf(dpY,dpM);if(dpD>n)dpD=n;drumSet($('#dDy'),Array.from({length:n},(_,i)=>i+1),v=>`${v}日（${'日月火水木金土'[new Date(dpY,dpM,v).getDay()]}）`,dpD)};
+drumInit($('#dY'),v=>{dpY=v;fillDays();drawDpV()});drumInit($('#dMo'),v=>{dpM=v;fillDays();drawDpV()});drumInit($('#dDy'),v=>{dpD=v;drawDpV()});
+const openDp=(k,v)=>{dpField=k;const d=pd(v);dpY=d.getFullYear();dpM=d.getMonth();dpD=d.getDate();$('#dp').classList.add('on');const ty=new Date().getFullYear();
+ drumSet($('#dY'),Array.from({length:61},(_,i)=>ty-30+i),v=>v+'年',dpY);drumSet($('#dMo'),Array.from({length:12},(_,i)=>i),v=>(v+1)+'月',dpM);fillDays();drawDpV()};
+$('#dpX').onclick=()=>$('#dp').classList.remove('on');$('#dp').addEventListener('click',e=>{if(e.target===$('#dp'))$('#dp').classList.remove('on')});
+$('#dpOk').onclick=()=>{const v=ymd(new Date(dpY,dpM,dpD));if(dpField==='fD'){const os=$('#fD').value,oe=$('#fD2').value||os;if(os)$('#fD2').value=addD(v,Math.max(0,Math.round((pd(oe)-pd(os))/864e5)))}
+ const f=$('#'+dpField);f.value=v;f.dispatchEvent(new Event('change'));$('#dp').classList.remove('on');syncDt()};
 $('#tpX').onclick=()=>$('#tp').classList.remove('on');$('#tp').addEventListener('click',e=>{if(e.target===$('#tp'))$('#tp').classList.remove('on')});
-$('#tpOk').onclick=()=>{const v=pad(tpH)+':'+pad(tpMi);$('#'+tpField).value=v;
+$('#tpOk').onclick=()=>{const v=pad(tpH)+':'+pad(tpMi);
+ if(tpField==='fS'&&cfg.endMove==='shift'){const sd=$('#fD').value,ed=$('#fD2').value||sd,os=$('#fS').value||'10:00',oe=$('#fE').value||os;const dur=new Date(ed+'T'+oe)-new Date(sd+'T'+os);
+  const ne=new Date(new Date(sd+'T'+v).getTime()+Math.max(0,dur));$('#fS').value=v;$('#fE').value=hm(ne);$('#fD2').value=ymd(ne);$('#tp').classList.remove('on');syncDt();return}
+ $('#'+tpField).value=v;
  if(tpField==='fS'){const sd=$('#fD').value,ed=$('#fD2').value||sd,e=$('#fE').value||'';if(ed===sd&&e<=v){const x=new Date(2000,0,1,tpH+1,tpMi);$('#fE').value=x.getDate()>1?'23:59':hm(x)}}
  $('#tp').classList.remove('on');syncDt()};
 document.querySelector('#ed').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const k=b.dataset.pk,lc=lab(form.cal)?.color||'';$('#mp .mpc').style.setProperty('--theme',lc);$('#tp .mpc').style.setProperty('--theme',lc);
  if(k==='fS'||k==='fE'){tpField=k;const[a,c]=($('#'+k).value||'10:00').split(':').map(Number);tpH=a;tpMi=c;$('#tp').classList.add('on');requestAnimationFrame(setDrum);setDrum();return}
- const v=$('#'+k).value||$('#fD').value||sel;mpField=k;mpDay=v;const d=pd(v);mpY=d.getFullYear();mpM=d.getMonth();drawYears();drawMp();$('#mp').classList.add('on');const yb=$('#mpYs .on');if(yb){const w=$('#mpYs');w.scrollLeft=yb.offsetLeft-(w.clientWidth-yb.offsetWidth)/2}});$('#mpX').onclick=()=>$('#mp').classList.remove('on');
+ const v=$('#'+k).value||$('#fD').value||sel;if(cfg.dpick==='drum'){$('#dp .mpc').style.setProperty('--theme',lc);openDp(k,v);return}mpField=k;mpDay=v;const d=pd(v);mpY=d.getFullYear();mpM=d.getMonth();drawYears();drawMp();$('#mp').classList.add('on');const yb=$('#mpYs .on');if(yb){const w=$('#mpYs');w.scrollLeft=yb.offsetLeft-(w.clientWidth-yb.offsetWidth)/2}});$('#mpX').onclick=()=>$('#mp').classList.remove('on');
 $('#mp').addEventListener('click',e=>{if(e.target===$('#mp'))$('#mp').classList.remove('on')});
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 let sx=0,sy=0,st=0,lock='';const m=$('#main');m.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();lock=''},{passive:true});
