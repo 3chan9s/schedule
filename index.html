@@ -111,7 +111,7 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .dcol div{height:28px;line-height:28px;text-align:center;scroll-snap-align:center;font-size:18px;color:var(--mute);font-variant-numeric:tabular-nums;cursor:pointer}.dcol div.on{color:var(--ink);font-weight:500;font-size:19px}.dsep{font-size:19px;font-weight:600;padding:0 6px}
 #tp .tpv,#dp .tpv{display:none}#tp .mpf,#dp .mpf{display:none!important}#tp .mpc,#dp .mpc{padding:8px 0!important}#tp .drum,#dp .drum{margin:0 12px!important}#tp .mpc{max-width:200px!important}#tp .drum{height:120px}#tp .dcol{height:120px;padding:48px 0}#tp .dcol div{height:24px;line-height:24px}#tp .dband{top:48px;height:24px;left:calc(50% - 54px)!important;right:auto!important;width:108px;border-radius:8px}
 #dtp{align-items:flex-start;background:#0004}#dtp .mpc{margin-top:calc(var(--hh,60px) + 4px);width:calc(100% - 20px);max-width:320px;border-radius:18px;padding:8px 0;box-shadow:0 12px 34px #0003;animation:mpIn .18s ease}
-#dtp .drum{height:120px;margin:0 12px}#dtp .dcol{height:120px;padding:48px 0;width:46px}#dtp .dcol.dtd{width:150px;margin-right:8px}#dtp .dcol div{height:24px;line-height:24px}#dtp .dband{top:48px;height:24px;border-radius:8px}#dtp .dsep{padding:0 2px}
+#dtp .drum{height:120px;margin:0 12px}#dtp .dcol{height:120px;padding:48px 0;width:46px}#dtp .dcol.dtd{width:110px;margin-right:8px}#dtp .dcol div{height:24px;line-height:24px}#dtp .dband{top:48px;height:24px;border-radius:8px}#dtp .dsep{padding:0 2px}
 .dtb,.dcol div{font-feature-settings:"palt";text-spacing-trim:trim-both}
 .dtb.act{background:color-mix(in srgb,var(--dim) 72%,var(--ink) 28%);color:var(--ink)}#tp .dcol,#tp .dsep{left:0!important}#dp .mpc{max-width:330px!important}.mpf #mpOk,.mpf #tpOk,.mpf #dpOk{min-width:64px;height:32px;border-radius:16px;padding:0 14px!important}.mpf #mpOk{margin-right:4px}.mpf #mpX,.mpf #tpX,.mpf #dpX{color:var(--mute);background:none;padding:0 12px!important}
 #tp .mpc{max-width:284px}.tpf button{white-space:nowrap}.tpf{display:flex!important;justify-content:space-between;align-items:center;padding:0 10px 0 16px!important}.tpf #tpX{padding:0!important}.tpsp{display:none}#tp .dcol,#tp .dsep{position:relative;left:-5px}#tp .dcol{width:52px}#tp .dsep{padding:0 2px}#tp .dband{left:8px;right:8px}#tp .mpf,#dp .mpf{margin-top:-26px;position:relative;z-index:1;pointer-events:none}#tp .mpf button,#dp .mpf button{pointer-events:auto}#tp .drum,#dp .drum{margin-top:4px}
@@ -609,7 +609,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.08-g';
+const APPV='2026.12.08-h';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -798,7 +798,7 @@ const openDp=(k,v)=>{dpField=k;const d=pd(v);dpY=d.getFullYear();dpM=d.getMonth(
  drumSet($('#dY'),Array.from({length:61},(_,i)=>ty-30+i),v=>v+'年',dpY);drumSet($('#dMo'),Array.from({length:12},(_,i)=>i),v=>(v+1)+'月',dpM);fillDays();drawDpV()};
 let xD='',xH=0,xM=0,xWhich='S';
 drumInit($('#xD'),v=>xD=v);drumInit($('#xH'),v=>xH=v);drumInit($('#xM'),v=>xM=v);
-const fmtD=v=>{const d=pd(v);return(d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'/':'')+pad(d.getMonth()+1)+'/'+pad(d.getDate())+'（'+'日月火水木金土'[d.getDay()]+'）'};const xLab=fmtD;
+const fmtD=v=>{const d=pd(v);return(d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'/':'')+pad(d.getMonth()+1)+'/'+pad(d.getDate())+'（'+'日月火水木金土'[d.getDay()]+'）'};const xLab=v=>{const d=pd(v);return pad(d.getMonth()+1)+'/'+pad(d.getDate())+'（'+'日月火水木金土'[d.getDay()]+'）'};
 const openDtp=(which)=>{xWhich=which;const dv=$(which==='S'?'#fD':'#fD2').value||$('#fD').value||sel,tv=$(which==='S'?'#fS':'#fE').value||'10:00';xD=dv;[xH,xM]=tv.split(':').map(Number);
  const st=cfg.step||5,mins=Array.from({length:Math.ceil(60/st)},(_,i)=>i*st);if(!mins.includes(xM))xM=mins.reduce((a,b)=>Math.abs(b-xM)<Math.abs(a-xM)?b:a,0);
  const days=[];for(let i=-366;i<=366;i++)days.push(addD(dv,i));$('#dtp').classList.add('on');drumSet($('#xD'),days,xLab,xD);drumSet($('#xH'),Array.from({length:24},(_,i)=>i),pad,xH);drumSet($('#xM'),mins,pad,xM)};
