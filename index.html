@@ -506,9 +506,9 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-c';
+const APPV='2026.12.06-d';
 let prItems=[],prRaw=[],prFiles=[];
-function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
+function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
  if(!v){const objs=txt.match(/\{[^{}]*\}/g)||[];v=objs.map(o=>{try{return JSON.parse(o)}catch(_){return null}}).filter(Boolean)}}
  if(v&&!Array.isArray(v)){v=v.events||v.items||Object.values(v).find(Array.isArray)||[v]}return Array.isArray(v)?v:[]}
 $('#photo').onclick=()=>{const cl=cfg.ai==='claude';if(!ls.get(cl?'ckey':'gkey','')){toast(`先に${cl?'Claude':'Gemini'}のAPIキーを設定してください`);stStack=['main',cl?'ckey':'gkey'];drawSt();$('#st').classList.add('on');return}prAppend=false;$('#pfile').value='';$('#pfile').click()};
@@ -519,7 +519,7 @@ async function readPhotos(fs){if(!prAppend)prRaw=[];const keep=prAppend?prItems:
  $('#pr').classList.add('on');$('#prOk').disabled=true;const found=[];let err='';
  for(let k=0;k<fs.length;k++){$('#prBody').innerHTML=`<div class="pwait"><div class="spin" style="position:static;display:block;margin:0 auto 14px"></div>写真を読み取っています…${fs.length>1?`（${k+1}/${fs.length}枚目）`:''}</div>`;
   try{const b64=await shrink(fs[k]);const list=cfg.ai==='claude'?await claudeRead(b64):await gemini(b64);
-   found.push(...list.map(x=>({...x,date:normDate(x.date)})).filter(x=>x.date&&(x.title||'').trim()).map(x=>({on:true,allDay:true,date:x.date,title:x.title.trim(),start:normTime(x.start),end:normTime(x.end),cal:(labels.find(l=>x.label&&l.name===x.label)||{}).id||def})))}
+   found.push(...list.map(x=>({...x,date:normDate(x.date)})).filter(x=>x.date&&(x.title||'').trim()).map(x=>({on:true,allDay:true,date:x.date,title:x.title.trim(),start:normTime(String(x.start||'').split(/[-~〜–]/)[0]),end:normTime(x.end||String(x.start||'').split(/[-~〜–]/)[1]),cal:(labels.find(l=>x.label&&l.name===x.label)||{}).id||def})))}
   catch(e){err=e.message;if(/キー|上限|残高/.test(err))break}}
  const seen=new Set(keep.map(x=>x.date+'|'+x.title));prItems=[...keep,...found.filter(x=>{const k=x.date+'|'+x.title;if(seen.has(k))return false;seen.add(k);return true})].sort((a,b)=>a.date.localeCompare(b.date));
  if(!prItems.length){$('#prBody').innerHTML=`<div class="pwait">${err?'読み取れませんでした。<br>'+esc(err):'予定が見つかりませんでした。<br>文字がはっきり写った写真で試してください。'}</div><div class="grp"><button class="srow center" id="prRetry">もう一度読み取る</button><button class="srow center" id="prMore">別の写真を選ぶ</button></div>${prRaw.length?`<details style="padding:16px"><summary style="color:var(--mute);font-size:13px">AIの返答を見る</summary><pre style="white-space:pre-wrap;font-size:11px;color:var(--mute)">${esc(prRaw.join('\n\n'))}</pre></details>`:''}`;return}
@@ -542,16 +542,17 @@ function photoPrompt(){const t=new Date();return `この画像（シフト表・
 - start / end: HH:MM（時刻が書かれていれば。なければ空文字）
 - label: 次のどれかに一番近いもの（なければ空文字）: ${labels.map(l=>l.name).join('、')}
 休み・空欄の日は含めないでください。
+画像の上から下まで（左から右まで）すべて確認し、予定がある日をひとつ残らず取り出してください。最初の1件だけで終わらせず、写っている予定の数だけ項目を作ってください。
 画像がカレンダーアプリの月表示のスクリーンショットの場合は、上部の「2026.12」のような表示から年と月を判断し、各マスの日付と、そのマスの中にあるすべての予定（色の帯の文字・時刻だけの文字）を1件ずつ、漏れなくすべて取り出してください。薄い灰色の日付は前月・翌月の日付です。1日に複数の予定があれば、それぞれ別の項目にしてください。`}
 async function gemini(b64){const key=ls.get('gkey',''),model=await gmodel(key),prompt=photoPrompt();
- const body={contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0,maxOutputTokens:16384,responseMimeType:'application/json',responseSchema:{type:'ARRAY',items:{type:'OBJECT',properties:{date:{type:'STRING'},title:{type:'STRING'},start:{type:'STRING'},end:{type:'STRING'},label:{type:'STRING'}},required:['date','title']}}}};
+ const body={contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0,maxOutputTokens:16384,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{dates_in_image:{type:'ARRAY',items:{type:'STRING'},description:'画像に写っている予定のある日付をすべて、上から順に'},total:{type:'INTEGER',description:'予定の件数'},events:{type:'ARRAY',items:{type:'OBJECT',properties:{date:{type:'STRING'},title:{type:'STRING'},start:{type:'STRING',description:'開始時刻 HH:MM'},end:{type:'STRING',description:'終了時刻 HH:MM'},label:{type:'STRING'}},required:['date','title'],propertyOrdering:['date','title','start','end','label']}}},required:['dates_in_image','total','events'],propertyOrdering:['dates_in_image','total','events']}}};
  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
  if(!r.ok){if(r.status===429)throw new Error('無料枠の上限に達しました。時間をおいて試してください');if(r.status===404)ls.set('gmodel','');if(r.status===400||r.status===403)throw new Error('APIキーを確認してください（'+(j.error?.message||r.status)+'）');throw new Error(j.error?.message||('エラー '+r.status))}
  const c0=j.candidates?.[0]||{};const txt=(c0.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('')||'[]';prRaw.push(`[Gemini ${model}] 終了理由: ${c0.finishReason||'?'}\n`+txt);return parseList(txt)}
 
 async function claudeRead(b64){const key=ls.get('ckey','');
- const body={model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:photoPrompt()+'\n\n答えは次の形のJSON配列だけを返してください（説明文は不要）: [{"date":"YYYY-MM-DD","title":"...","start":"HH:MM","end":"HH:MM","label":"..."}]'}]}]};
+ const body={model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:photoPrompt()+'\n\n答えは次の形のJSONだけを返してください（説明文は不要）: {"total":件数,"events":[{"date":"YYYY-MM-DD","title":"...","start":"HH:MM","end":"HH:MM","label":"..."}]}'}]}]};
  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
  if(!r.ok){if(r.status===401||r.status===403)throw new Error('APIキーを確認してください');if(r.status===429)throw new Error('利用上限に達しました。時間をおいて試してください');if(r.status===400&&/credit|balance/i.test(j.error?.message||''))throw new Error('Claude Consoleのクレジット残高が足りません');throw new Error(j.error?.message||('エラー '+r.status))}
