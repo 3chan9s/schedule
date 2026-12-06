@@ -424,13 +424,14 @@ async function saveEd(){if(saving)return;if(!$('#fT').value.trim()){toast('タ�
  document.activeElement?.blur?.();busy(true);try{
  if(!editing){const d=$('#fD').value||sel,t=nt($('#fT').value);let dup=evs.some(e=>e.days.includes(d)&&nt(e.title)===t);if(!dup){try{dup=(await existingKeys(d,d)).has(d+'|'+t)}catch(e){}}if(dup&&!await ask('同じ日に同じ名前の予定がすでにあります。それでも追加しますか？','追加する')){busy(false);return}}
  const b=body(),cal=form.cal||labels[0]?.id;
+ const down=slideDown($('#ed'));if(editing){const o=evs.find(e=>e.id===editing.id);if(o){o.title=b.summary||o.title;if(!editing.rec)o.cal=cal;render()}}
  try{if(!editing)await api('/calendars/'+E(cal)+'/events',{method:'POST',body:JSON.stringify(b)});
   else{let c=editing.cal;if(!editing.rec&&cal!==c){await api('/calendars/'+E(c)+'/events/'+E(editing.id)+'/move'+q({destination:cal}),{method:'POST'});c=cal}
    if(editing.allDay!==form.allDay){b.start={...b.start,...(form.allDay?{dateTime:null,timeZone:null}:{date:null})};b.end={...b.end,...(form.allDay?{dateTime:null,timeZone:null}:{date:null})}}
    await api('/calendars/'+E(c)+'/events/'+E(editing.id),{method:'PATCH',body:JSON.stringify(b)})}
   sel=$('#fD').value||sel;if(view==='month'){const d=pd(sel);cur=new Date(d.getFullYear(),d.getMonth(),1)}
-  await Promise.all([loadEvents(true).catch(()=>{}),slideDown($('#ed'))]);toast('保存しました')}
- catch(e){if(e.message!=='auth')toast('保存できませんでした：'+e.message)}
+  await Promise.all([loadEvents(true).catch(()=>{}),down]);toast('保存しました')}
+ catch(e){await down;if(e.message!=='auth'){$('#ed').classList.add('on');toast('保存できませんでした：'+e.message)}}
  busy(false)}catch(e){busy(false);throw e}}
 function ask(t,yes){return new Promise(r=>{$('#cfT').textContent=t;$('#cfY').textContent=yes||'削除する';$('#cfY').style.background=yes?'var(--theme)':'var(--sun)';$('#cf').classList.add('on');$('#cfY').onclick=()=>{$('#cf').classList.remove('on');r(true)};$('#cfN').onclick=()=>{$('#cf').classList.remove('on');r(false)}})}
 async function delEd(){if(!editing||!await ask(`「${editing.title}」を削除しますか？`))return;
@@ -537,7 +538,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.06-m';
+const APPV='2026.12.06-n';
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
  if(!v){const objs=txt.match(/\{[^{}]*\}/g)||[];v=objs.map(o=>{try{return JSON.parse(o)}catch(_){return null}}).filter(Boolean)}}
