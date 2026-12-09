@@ -85,7 +85,7 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .it .t{font-size:11px;color:var(--mute);line-height:1.25;white-space:nowrap}
 .it .ti{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
 .add2{color:var(--theme);font-weight:600;font-size:13px;padding:12px 14px;text-align:left;width:100%}
-.dock{display:flex;align-items:center;gap:8px;padding:6px 8px calc(env(safe-area-inset-bottom) + 16px);border-top:1px solid var(--line);background:var(--bg);z-index:6}
+.dock{display:flex;align-items:center;gap:8px;padding:6px 8px calc(env(safe-area-inset-bottom) + 24px);border-top:1px solid var(--line);background:var(--bg);z-index:6}
 .seg{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--dim);border-radius:12px;padding:3px}
 .seg button{height:36px;border-radius:9px;font-weight:600;font-size:13px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px #0002}
@@ -772,7 +772,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.09-c';
+const APPV='2026.12.09-d';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
