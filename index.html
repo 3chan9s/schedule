@@ -245,7 +245,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 .tdb{flex:1;text-align:left;padding:0;min-width:0}.tdb b{display:block;font-weight:500;font-size:15px;overflow-wrap:anywhere}
 .tdb small{display:block;font-size:12px;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tdb small.od{color:var(--sun)}
 .tdr.dn .tdb b{color:var(--mute);text-decoration:line-through}
-.tdh{display:flex;align-items:center;gap:6px;margin:14px 4px 2px;font-size:13px;font-weight:600;color:var(--mute);padding:6px 0}
+.tdh{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 2px;font-size:15px;font-weight:600;color:var(--ink);padding:10px 4px;border-bottom:1px solid var(--line)}.tdv{width:22px;height:22px;flex:none;color:var(--theme);transition:transform .2s}.tdh[aria-expanded=true] .tdv{transform:rotate(90deg)}.tdhn{margin-left:auto;font-size:13px;color:var(--theme)}
 .tdmsg{padding:28px 12px;text-align:center;color:var(--mute);font-size:14px;line-height:1.7}.tdmsg .tdbtn{margin-top:12px;display:inline-block;height:42px;padding:0 18px;border-radius:12px;background:var(--theme);color:#fff;font-weight:600;line-height:42px;text-decoration:none}
 
 #tde.on .card{animation:cardUp .3s cubic-bezier(.2,.8,.2,1)}#tde .mh{padding:6px 8px}#tde .mh>*{line-height:36px;height:36px}#tde .lpick+.grp{margin-top:22px}
@@ -472,15 +472,21 @@ function todoHtml(){
  const open=td.tasks.filter(t=>t.status!=='completed').sort((a,b)=>(tdDue(a)||'9').localeCompare(tdDue(b)||'9')||String(a.position||'').localeCompare(String(b.position||'')));
  const done=td.tasks.filter(t=>t.status==='completed').sort((a,b)=>String(b.completed||'').localeCompare(String(a.completed||'')));
  return`<div class="tdo">${td.lists.length>1?`<div class="tdl">${td.lists.map(l=>`<button data-tdl="${esc(l.id)}" aria-pressed="${l.id===td.list}">${esc(l.title)}</button>`).join('')}</div>`:''}
- <form class="tdadd" id="tdAdd"><input id="tdIn" placeholder="ToDoを追加" maxlength="200" autocomplete="off" enterkeyhint="done"><button type="submit">追加</button></form>
  ${open.length?open.map(row).join(''):`<div class="tdmsg" style="padding:18px 8px">やることはありません。</div>`}
- ${done.length?`<button class="tdh" data-tdd="1">${td.showDone?'▾':'▸'} 完了済み（${done.length}）</button>${td.showDone?done.map(row).join(''):''}`:''}</div>`}
+ ${done.length?`<button class="tdh" data-tdd="1" aria-expanded="${td.showDone}"><svg class="tdv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>完了済み（${done.length}）<span class="tdhn">${td.showDone?'閉じる':'表示する'}</span></button>${td.showDone?done.map(row).join(''):''}`:''}</div>`}
 async function tdAdd(title){title=title.trim();if(!title||!td.list)return;
  const tmp={id:'tmp'+Date.now(),title,status:'needsAction'};td.tasks.unshift(tmp);render();
  try{const t=await tapi('/lists/'+E(td.list)+'/tasks',{method:'POST',body:JSON.stringify({title})});Object.assign(tmp,t)}catch(e){td.tasks=td.tasks.filter(x=>x!==tmp);toast('追加できませんでした')}render()}
 async function tdToggle(id){const t=td.tasks.find(x=>x.id===id);if(!t||id.startsWith('tmp'))return;const dn=t.status!=='completed',old={status:t.status,completed:t.completed};
  t.status=dn?'completed':'needsAction';t.completed=dn?new Date().toISOString():null;render();
- try{const r=await tapi('/lists/'+E(td.list)+'/tasks/'+E(id),{method:'PATCH',body:JSON.stringify(dn?{status:'completed'}:{status:'needsAction',completed:null})});Object.assign(t,r)}catch(e){Object.assign(t,old);render();toast('変更できませんでした')}}
+ try{const r=await tapi('/lists/'+E(td.list)+'/tasks/'+E(id),{method:'PATCH',body:JSON.stringify(dn?{status:'completed'}:{status:'needsAction',completed:null})});Object.assign(t,r);tdSyncDone(t,dn)}catch(e){Object.assign(t,old);render();toast('変更できませんでした')}}
+async function tdSyncDone(t,dn){try{
+ if(dn){const l=await tdFindEv(t.id);if(!l)return;const ev=l.ev;await api('/calendars/'+E(l.cal)+'/events/'+E(l.id),{method:'DELETE'});
+  const sd=ev.start?.date||tdDue(t),ed=ev.end?.date?addD(ev.end.date,-1):tdDue(t);tdMapSet(t.id,{done:1,cal:l.cal,color:ev.extendedProperties?.private?.kc||'',start:sd,due:ed,desc:ev.description||''})}
+ else{const m=tdMap()[t.id];if(!m||!m.done)return;const due=tdDue(t)||m.due;if(!due||!labels.some(x=>x.id===m.cal)){tdMapSet(t.id,null);return}
+  const sp=tdSplit(t.notes),start=sp.start&&sp.start<due?sp.start:due;
+  const r=await api('/calendars/'+E(m.cal)+'/events',{method:'POST',body:JSON.stringify({summary:'〆 '+t.title,start:{date:start},end:{date:addD(due,1)},description:sp.memo||'',extendedProperties:{private:{tdTask:t.id,kc:m.color||TD_RED}}})});tdMapSet(t.id,{cal:m.cal,id:r.id})}
+ loaded='';loadEvents(true).catch(()=>{})}catch(e){if(e.message!=='auth')toast('予定の更新ができませんでした')}}
 // --- ToDo の編集画面 ---
 const TD_RED='#e0525e';
 const tdSplit=n=>{n=String(n||'');const m=/\n?開始：(\d{4}-\d{2}-\d{2})\s*$/.exec(n);return m?{memo:n.slice(0,m.index),start:m[1]}:{memo:n,start:''}};
@@ -488,7 +494,7 @@ const tdJoin=(memo,start)=>(memo||'').replace(/\s+$/,'')+(start?((memo||'').trim
 const tdFmt=v=>{if(!v)return'なし';const d=pd(v);return(d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'/':'')+pad(d.getMonth()+1)+'/'+pad(d.getDate())+'（'+WD[d.getDay()]+'）'};
 const tdMap=()=>ls.get('tdEv',{});const tdMapSet=(id,v)=>{const m=tdMap();if(v)m[id]=v;else delete m[id];ls.set('tdEv',m)};
 let tf={};
-async function tdFindEv(taskId){if(!taskId)return null;const m=tdMap()[taskId];
+async function tdFindEv(taskId){if(!taskId)return null;const m=tdMap()[taskId];if(m&&m.done)return null;
  if(m){try{const ev=await api('/calendars/'+E(m.cal)+'/events/'+E(m.id));if(ev&&ev.status!=='cancelled')return{cal:m.cal,id:m.id,ev}}catch(e){if(e.message==='auth')throw e}}
  for(const l of labels){try{const j=await api('/calendars/'+E(l.id)+'/events'+q({privateExtendedProperty:'tdTask='+taskId,maxResults:5}));const ev=(j.items||[]).find(x=>x.status!=='cancelled');if(ev){tdMapSet(taskId,{cal:l.id,id:ev.id});return{cal:l.id,id:ev.id,ev}}}catch(e){if(e.message==='auth')throw e}}
  tdMapSet(taskId,null);return null}
