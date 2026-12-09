@@ -52,7 +52,7 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .lb.mb .mt{display:block;width:calc(var(--n) * 100% + (var(--n) - 1) * 2px);overflow:hidden;white-space:nowrap}
 .lb.mb.tm{background:none!important;border-radius:0;box-shadow:inset 0 -2px 0 var(--lc)}
 .c{position:relative}.c.sel::after{content:"";position:absolute;inset:0;border:2.5px solid var(--theme);pointer-events:none;z-index:2}
-.n{font-size:calc(var(--fs,10px) + 2px);line-height:1.25;padding:1px 2px 0 2px;margin:0 0 1px;font-weight:500;letter-spacing:-.06em;font-feature-settings:"palt";align-self:flex-start;border-radius:8px;text-align:left}.td .n{--q:calc(var(--fs,10px) + 10px);width:var(--q);height:var(--q);border-radius:0 0 100% 0;padding:1px 0 0 3px;margin:-1px 0 calc(-1 * var(--q) + var(--fs,10px) + 4px) -2px;text-align:left}
+.n{font-size:calc(var(--fs,10px) + 2px);line-height:1.25;padding:1px 2px 0 2px;margin:0 0 1px;font-weight:500;letter-spacing:-.06em;font-feature-settings:"palt";align-self:flex-start;border-radius:8px;text-align:left}.td .n{--q:calc(var(--fs,10px) + 10px);width:var(--q);height:var(--q);border-radius:0 0 100% 0;padding:1px 0 0 3px;margin:-1px 0 calc(var(--fs,10px) * .25 - 4.5px) -2px;text-align:left}
 .d0 .n,.hol .n{color:var(--sun)}.d6 .n{color:var(--sat)}
 .td .n{background:var(--theme);color:#fff!important}
 .lb{display:block;font-size:var(--fs,10px);font-weight:600;color:#fff;border-radius:3px;padding:1px 2px;white-space:nowrap;overflow:hidden;line-height:1.22;letter-spacing:-.01em}
@@ -245,7 +245,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 .tdb{flex:1;text-align:left;padding:0;min-width:0}.tdb b{display:block;font-weight:500;font-size:15px;overflow-wrap:anywhere}
 .tdb small{display:block;font-size:12px;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tdb small.od{color:var(--sun)}
 .tdr.dn .tdb b{color:var(--mute);text-decoration:line-through}
-.tdh{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 2px;font-size:15px;font-weight:600;color:var(--ink);padding:10px 4px;border-bottom:1px solid var(--line)}.tdv{width:22px;height:22px;flex:none;color:var(--theme);transition:transform .2s}.tdh[aria-expanded=true] .tdv{transform:rotate(90deg)}.tdhn{margin-left:auto;font-size:13px;color:var(--theme)}
+.tdh{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 2px;font-size:15px;font-weight:600;color:var(--ink);padding:10px 4px;border-bottom:1px solid var(--line)}.tdv{width:22px;height:22px;flex:none;color:var(--theme);transition:transform .2s;transform:rotate(90deg)}.tdh[aria-expanded=true] .tdv{transform:rotate(-90deg)}
 .tdmsg{padding:28px 12px;text-align:center;color:var(--mute);font-size:14px;line-height:1.7}.tdmsg .tdbtn{margin-top:12px;display:inline-block;height:42px;padding:0 18px;border-radius:12px;background:var(--theme);color:#fff;font-weight:600;line-height:42px;text-decoration:none}
 
 #tde.on .card{animation:cardUp .3s cubic-bezier(.2,.8,.2,1)}#tde .mh{padding:6px 8px}#tde .mh>*{line-height:36px;height:36px}#tde .lpick+.grp{margin-top:22px}
@@ -473,7 +473,7 @@ function todoHtml(){
  const done=td.tasks.filter(t=>t.status==='completed').sort((a,b)=>String(b.completed||'').localeCompare(String(a.completed||'')));
  return`<div class="tdo">${td.lists.length>1?`<div class="tdl">${td.lists.map(l=>`<button data-tdl="${esc(l.id)}" aria-pressed="${l.id===td.list}">${esc(l.title)}</button>`).join('')}</div>`:''}
  ${open.length?open.map(row).join(''):`<div class="tdmsg" style="padding:18px 8px">やることはありません。</div>`}
- ${done.length?`<button class="tdh" data-tdd="1" aria-expanded="${td.showDone}"><svg class="tdv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>完了済み（${done.length}）<span class="tdhn">${td.showDone?'閉じる':'表示する'}</span></button>${td.showDone?done.map(row).join(''):''}`:''}</div>`}
+ ${done.length?`<button class="tdh" data-tdd="1" aria-expanded="${td.showDone}"><svg class="tdv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>完了済み（${done.length}）</button>${td.showDone?done.map(row).join(''):''}`:''}</div>`}
 async function tdAdd(title){title=title.trim();if(!title||!td.list)return;
  const tmp={id:'tmp'+Date.now(),title,status:'needsAction'};td.tasks.unshift(tmp);render();
  try{const t=await tapi('/lists/'+E(td.list)+'/tasks',{method:'POST',body:JSON.stringify({title})});Object.assign(tmp,t)}catch(e){td.tasks=td.tasks.filter(x=>x!==tmp);toast('追加できませんでした')}render()}
