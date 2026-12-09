@@ -233,7 +233,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 .loading.on{display:block}
 
 /* ---------- ToDo ---------- */
-.td{padding:10px 12px 40px}
+.tdo{padding:10px 12px 40px}
 .tdl{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px}.tdl::-webkit-scrollbar{display:none}
 .tdl button{flex:none;height:32px;padding:0 14px;border-radius:16px;background:var(--dim);font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
 .tdl button[aria-pressed=true]{background:var(--theme);color:#fff}
@@ -460,7 +460,7 @@ function todoHtml(){
   return`<div class="tdr${dn?' dn':''}"><button class="tdc" data-tdc="${esc(t.id)}" aria-label="${dn?'未完了に戻す':'完了にする'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></button><button class="tdb" data-tde="${esc(t.id)}"><b>${esc(t.title||'（タイトルなし）')}</b>${sub?`<small class="${!dn&&du&&du<today?'od':''}">${esc(sub)}</small>`:''}</button></div>`};
  const open=td.tasks.filter(t=>t.status!=='completed').sort((a,b)=>(tdDue(a)||'9').localeCompare(tdDue(b)||'9')||String(a.position||'').localeCompare(String(b.position||'')));
  const done=td.tasks.filter(t=>t.status==='completed').sort((a,b)=>String(b.completed||'').localeCompare(String(a.completed||'')));
- return`<div class="td">${td.lists.length>1?`<div class="tdl">${td.lists.map(l=>`<button data-tdl="${esc(l.id)}" aria-pressed="${l.id===td.list}">${esc(l.title)}</button>`).join('')}</div>`:''}
+ return`<div class="tdo">${td.lists.length>1?`<div class="tdl">${td.lists.map(l=>`<button data-tdl="${esc(l.id)}" aria-pressed="${l.id===td.list}">${esc(l.title)}</button>`).join('')}</div>`:''}
  <form class="tdadd" id="tdAdd"><input id="tdIn" placeholder="ToDoを追加" maxlength="200" autocomplete="off" enterkeyhint="done"><button type="submit">追加</button></form>
  ${open.length?open.map(row).join(''):`<div class="tdmsg" style="padding:18px 8px">やることはありません。</div>`}
  ${done.length?`<button class="tdh" data-tdd="1">${td.showDone?'▾':'▸'} 完了済み（${done.length}）</button>${td.showDone?done.map(row).join(''):''}`:''}</div>`}
