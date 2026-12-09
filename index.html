@@ -349,7 +349,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
    <div class="row"><span class="rl">締め切り</span><span class="dtw"><input type="hidden" id="tdeDd"><button type="button" class="dtb" id="tdeDb" data-tpk="tdeDd" aria-label="締め切り"></button><button type="button" class="clr" id="tdeDc" aria-label="締め切りを消す">✕</button></span></div>
   </div>
   <div class="grp">
-   <div class="row" id="tdeCr"><span class="rl">締め切りを予定に入れる</span><button class="tg" id="tdeCal" role="switch" aria-checked="false" aria-label="締め切りを予定に入れる"></button></div>
+   <div class="row" id="tdeCr" hidden><span class="rl">締め切りを予定に入れる</span><button class="tg" id="tdeCal" role="switch" aria-checked="false" aria-label="締め切りを予定に入れる"></button></div>
    <button class="row" id="tdeCb" style="width:100%;text-align:left"><span class="rl">締め切りの色</span><span class="rv"><span class="dot" id="tdeCd"></span><span id="tdeCn"></span><span class="ch" style="font-size:18px;margin-left:2px">›</span></span></button>
   </div>
   <div class="grp"><div class="row"><textarea id="tdeNo" rows="3" placeholder="メモ" aria-label="メモ"></textarea></div></div>
@@ -462,7 +462,7 @@ async function loadTodo(){td.busy=true;td.err='';if(view==='todo')render();
   td.tasks=[];if(td.list){let pt='';do{const j=await tapi('/lists/'+E(td.list)+'/tasks'+q({showCompleted:true,showHidden:true,maxResults:100,...(pt?{pageToken:pt}:{})}));td.tasks.push(...(j.items||[]).filter(t=>t.title||t.notes));pt=j.nextPageToken||''}while(pt)}
   td.loaded=true}
  catch(e){if(e.message!=='auth')td.err=e.kind||e.message;td.loaded=true}
- td.busy=false;if(view==='todo')render()}
+ td.busy=false;refreshTaskEvs()}
 const tdDue=t=>t.due?t.due.slice(0,10):'';
 function todoHtml(){
  if(td.err==='scope')return`<div class="tdmsg">Google ToDo リストを使うには、アクセスの許可が必要です。<br><button class="tdbtn" data-tdauth="1">Google ToDo へのアクセスを許可</button></div>`;
@@ -488,7 +488,7 @@ async function tdAdd(title){title=title.trim();if(!title||!td.list)return;
 async function tdToggle(id){const t=td.tasks.find(x=>x.id===id);if(!t||id.startsWith('tmp'))return;const dn=t.status!=='completed',old={status:t.status,completed:t.completed};
  t.status=dn?'completed':'needsAction';t.completed=dn?new Date().toISOString():null;render();
  try{const r=await tapi('/lists/'+E(td.list)+'/tasks/'+E(id),{method:'PATCH',body:JSON.stringify(dn?{status:'completed'}:{status:'needsAction',completed:null})});Object.assign(t,r);tdSyncDone(t,dn)}catch(e){Object.assign(t,old);render();toast('変更できませんでした')}}
-async function tdSyncDone(t,dn){try{
+async function tdSyncDone(t,dn){refreshTaskEvs();return;try{
  if(dn){const l=await tdFindEv(t.id);if(!l)return;const ev=l.ev;await api('/calendars/'+E(l.cal)+'/events/'+E(l.id),{method:'DELETE'});
   const sd=ev.start?.date||tdDue(t),ed=ev.end?.date?addD(ev.end.date,-1):tdDue(t);tdMapSet(t.id,{done:1,cal:l.cal,color:ev.extendedProperties?.private?.kc||'',start:sd,due:ed,desc:ev.description||''})}
  else{const m=tdMap()[t.id];if(!m||!m.done)return;const due=tdDue(t)||m.due;if(!due||!labels.some(x=>x.id===m.cal)){tdMapSet(t.id,null);return}
@@ -498,9 +498,17 @@ async function tdSyncDone(t,dn){try{
 // --- ToDo の編集画面 ---
 const TD_RED='#e0525e';
 const tdSplit=n=>{n=String(n||'');let start='',lb='',m;
- for(;;){if((m=/\n?開始：(\d{4}-\d{2}-\d{2})\s*$/.exec(n))){start=start||m[1];n=n.slice(0,m.index);continue}if((m=/\n?ラベル：([^\n]+?)\s*$/.exec(n))){lb=lb||m[1];n=n.slice(0,m.index);continue}break}
- return{memo:n,start,lab:lb}};
-const tdJoin=(memo,start,lb)=>{const ex=[start?'開始：'+start:'',lb?'ラベル：'+lb:''].filter(Boolean).join('\n'),m=(memo||'').replace(/\s+$/,'');return m+(ex?(m?'\n':'')+ex:'')};
+ let col='';for(;;){if((m=/\n?色：([^\n]+?)\s*$/.exec(n))){col=col||m[1];n=n.slice(0,m.index);continue}if((m=/\n?開始：(\d{4}-\d{2}-\d{2})\s*$/.exec(n))){start=start||m[1];n=n.slice(0,m.index);continue}if((m=/\n?ラベル：([^\n]+?)\s*$/.exec(n))){lb=lb||m[1];n=n.slice(0,m.index);continue}break}
+ const ce=col&&(NPAL.find(x=>x[0]===col)||[])[1]||(/^#[0-9a-f]{6}$/i.test(col)?col:'');return{memo:n,start,lab:lb,color:ce}};
+const tdJoin=(memo,start,lb,col)=>{const cn=col?((NPAL.find(x=>x[1].toLowerCase()===String(col).toLowerCase())||[])[0]||col):'';const ex=[start?'開始：'+start:'',lb?'ラベル：'+lb:'',cn?'色：'+cn:''].filter(Boolean).join('\n'),m=(memo||'').replace(/\s+$/,'');return m+(ex?(m?'\n':'')+ex:'')};
+const taskEvs=()=>{if(!labels.length)return[];const out=[];for(const t of td.tasks){if(t.status==='completed'||String(t.id).startsWith('tmp'))continue;const due=tdDue(t);if(!due)continue;const sp=tdSplit(t.notes),m=tdMap()[t.id]||{};
+ const s=sp.start&&sp.start<due?sp.start:due,days=[];let d=s;while(d<=due&&days.length<62){days.push(d);d=addD(d,1)}const cal=tdLab(t)||labels[0].id;
+ out.push({isTask:1,color:sp.color||m.color||'',task:t.id,endDate:due,id:'task:'+t.id,cal,title:'〆 '+(t.title||'（タイトルなし）'),memo:sp.memo,allDay:true,date:s,days,start:'',end:'',rec:'',created:'',ord:null})}return out};
+const refreshTaskEvs=()=>{evs=evs.filter(e=>!e.isTask).concat(taskEvs());render()};
+let tdCleaning=false;async function tdCleanup(){if(tdCleaning||ls.get('tdMig','')==='2')return;tdCleaning=true;
+ try{for(const l of labels){let pt='';do{const j=await api('/calendars/'+E(l.id)+'/events'+q({q:'〆',maxResults:250,...(pt?{pageToken:pt}:{})}));
+  for(const e of j.items||[])if(e.status!=='cancelled'&&e.extendedProperties?.private?.tdTask)await api('/calendars/'+E(l.id)+'/events/'+E(e.id),{method:'DELETE'}).catch(()=>{});pt=j.nextPageToken||''}while(pt)}
+  ls.set('tdMig','2');ls.set('tdEv',{})}catch(e){}tdCleaning=false}
 const tdLab=t=>{const sp=tdSplit(t.notes);if(sp.lab){const l=labels.find(x=>x.name===sp.lab);if(l)return l.id}const m=tdMap()[t.id];return m&&m.cal&&labels.some(x=>x.id===m.cal)?m.cal:''};
 const tdFmt=v=>{if(!v)return'なし';const d=pd(v);return(d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'/':'')+pad(d.getMonth()+1)+'/'+pad(d.getDate())+'（'+WD[d.getDay()]+'）'};
 const tdMap=()=>ls.get('tdEv',{});const tdMapSet=(id,v)=>{const m=tdMap();if(v)m[id]=v;else delete m[id];ls.set('tdEv',m)};
@@ -510,8 +518,8 @@ async function tdFindEv(taskId){if(!taskId)return null;const m=tdMap()[taskId];i
  for(const l of labels){try{const j=await api('/calendars/'+E(l.id)+'/events'+q({privateExtendedProperty:'tdTask='+taskId,maxResults:5}));const ev=(j.items||[]).find(x=>x.status!=='cancelled');if(ev){tdMapSet(taskId,{cal:l.id,id:ev.id});return{cal:l.id,id:ev.id,ev}}}catch(e){if(e.message==='auth')throw e}}
  tdMapSet(taskId,null);return null}
 function openTodo(t){td.edit=t;const sp=tdSplit(t?.notes);
- tf={title:t?.title||'',cal:(t&&tdLab(t))||labels[0]?.id||'',start:sp.start,useStart:!!sp.start,due:t?tdDue(t):'',sched:!t,color:ls.get('tdColor',TD_RED),memo:sp.memo,link:null,ready:!t};
- if(!t&&!tf.due)tf.due='';
+ tf={title:t?.title||'',cal:(t&&tdLab(t))||labels[0]?.id||'',color0:t?(tdSplit(t.notes).color||tdMap()[t.id]?.color||''):'',start:sp.start,useStart:!!sp.start,due:t?tdDue(t):'',sched:!t,color:'',memo:sp.memo,link:null,ready:!t};
+ tf.color=tf.color0||ls.get('tdColor',TD_RED);if(!t&&!tf.due)tf.due='';
  $('#tdeT').textContent=t?'ToDoの編集':'ToDoの追加';$('#tdeTi').value=tf.title;$('#tdeNo').value=tf.memo;$('#tdeDg').hidden=!t;$('#tdeLp').hidden=true;
  drawTde();$('#tde').classList.add('on');if(!t)setTimeout(()=>$('#tdeTi').focus(),80);
  if(t)tdFindEv(t.id).then(l=>{if(td.edit!==t)return;tf.ready=true;if(l){tf.link=l;tf.sched=true;tf.cal=l.cal;tf.color=l.ev.extendedProperties?.private?.kc||lab(l.cal).color}drawTde()}).catch(()=>{tf.ready=true;drawTde()})}
@@ -520,7 +528,7 @@ function drawTde(){const L=lab(tf.cal),nm=(NPAL.find(x=>x[1].toLowerCase()===Str
  $('#tdeSt').setAttribute('aria-checked',!!tf.useStart);$('#tdeSb').hidden=!tf.useStart;$('#tdeSb').textContent=tdFmt(tf.start);
  $('#tdeDb').textContent=tdFmt(tf.due);$('#tdeDb').classList.toggle('none',!tf.due);$('#tdeDc').hidden=!tf.due;
  $('#tdeCal').setAttribute('aria-checked',!!(tf.sched&&tf.due));$('#tdeCr').classList.toggle('off',!tf.due||!tf.ready);
- $('#tdeCd').style.background=tf.color;$('#tdeCn').textContent=nm;$('#tdeCb').classList.toggle('off',!(tf.sched&&tf.due))}
+ $('#tdeCd').style.background=tf.color;$('#tdeCn').textContent=nm;$('#tdeCb').classList.toggle('off',!tf.due)}
 function closeTodo(){slideDown($('#tde'));td.edit=null}
 function tdPick(k){const v=$('#'+k).value||(k==='tdeSd'?(tf.due?addD(tf.due,-1):ymd(new Date())):(tf.start||ymd(new Date())));$('#'+k).value=v;
  const c=lab(tf.cal).color||'';if(cfg.dpick==='drum'){$('#dp .mpc').style.setProperty('--theme',c);openDp(k,v);return}
@@ -540,23 +548,20 @@ $('#tde').addEventListener('click',e=>{const b=e.target.closest('button');if(e.t
 let tdSaving=false;
 async function saveTodo(){if(tdSaving)return;const title=$('#tdeTi').value.trim();if(!title){toast('タイトルを入れてください');$('#tdeTi').focus();return}if(!td.list){toast('ToDoリストがありません');return}
  if(td.edit&&!tf.ready){toast('読み込み中です。少し待ってください');return}
- tdSaving=true;const t=td.edit,start=tf.useStart?tf.start:'',due=tf.due,body={title,notes:tdJoin($('#tdeNo').value,start,lab(tf.cal)?.name||''),due:due?due+'T00:00:00.000Z':null};const sched=!!(tf.sched&&due),cal=tf.cal,color=tf.color,link=tf.link;
+ tdSaving=true;const t=td.edit,start=tf.useStart?tf.start:'',due=tf.due,body={title,notes:tdJoin($('#tdeNo').value,start,lab(tf.cal)?.name||'',tf.due?tf.color:''),due:due?due+'T00:00:00.000Z':null};const sched=!!(tf.sched&&due),cal=tf.cal,color=tf.color,link=tf.link;
  await slideDown($('#tde'));td.edit=null;
  try{let task;if(t){task=await tapi('/lists/'+E(td.list)+'/tasks/'+E(t.id),{method:'PATCH',body:JSON.stringify(body)});Object.assign(t,task);if(!due)delete t.due}
   else{if(!due)delete body.due;task=await tapi('/lists/'+E(td.list)+'/tasks',{method:'POST',body:JSON.stringify(body)});td.tasks.unshift(task)}
   render();
-  if(sched&&cal){const ev={summary:'〆 '+title,start:{date:start&&start<due?start:due},end:{date:addD(due,1)},description:$('#tdeNo').value||'',extendedProperties:{private:{tdTask:task.id,kc:color}}};
-   if(link&&link.cal===cal){await api('/calendars/'+E(cal)+'/events/'+E(link.id),{method:'PATCH',body:JSON.stringify(ev)});tdMapSet(task.id,{cal,id:link.id})}
-   else{if(link)await api('/calendars/'+E(link.cal)+'/events/'+E(link.id),{method:'DELETE'}).catch(()=>{});const r=await api('/calendars/'+E(cal)+'/events',{method:'POST',body:JSON.stringify(ev)});tdMapSet(task.id,{cal,id:r.id})}}
-  else if(link){await api('/calendars/'+E(link.cal)+'/events/'+E(link.id),{method:'DELETE'}).catch(()=>{});tdMapSet(task.id,null)}
-  if(sched||link){loaded='';loadEvents(true).catch(()=>{})}
+  if(link){await api('/calendars/'+E(link.cal)+'/events/'+E(link.id),{method:'DELETE'}).catch(()=>{});tdMapSet(task.id,null);loaded='';loadEvents(true).catch(()=>{})}
+  refreshTaskEvs();
   toast('保存しました')}
  catch(e){if(e.message!=='auth')toast('保存できませんでした：'+e.message)}
  tdSaving=false;render()}
-async function delTodo(){const t=td.edit;if(!t||!await ask(`「${t.title}」を削除しますか？`))return;const link=tf.link;await slideDown($('#tde'));td.edit=null;const i=td.tasks.indexOf(t);td.tasks.splice(i,1);render();
+async function delTodo(){const t=td.edit;if(!t||!await ask(`「${t.title}」を削除しますか？`))return;const link=tf.link;await slideDown($('#tde'));td.edit=null;const i=td.tasks.indexOf(t);td.tasks.splice(i,1);refreshTaskEvs();
  try{await tapi('/lists/'+E(td.list)+'/tasks/'+E(t.id),{method:'DELETE'});
   const l=link||await tdFindEv(t.id).catch(()=>null);if(l){await api('/calendars/'+E(l.cal)+'/events/'+E(l.id),{method:'DELETE'}).catch(()=>{});tdMapSet(t.id,null);loaded='';loadEvents(true).catch(()=>{})}
-  toast('削除しました')}catch(e){td.tasks.splice(i,0,t);render();toast('削除できませんでした')}}
+  toast('削除しました')}catch(e){td.tasks.splice(i,0,t);refreshTaskEvs();toast('削除できませんでした')}}
 document.addEventListener('submit',e=>{if(e.target.id==='tdAdd'){e.preventDefault();const i=$('#tdIn');const v=i.value;i.value='';tdAdd(v).then(()=>{const n=$('#tdIn');if(n)n.focus()})}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.tdc){tdToggle(d.tdc)}else if(d.tde){openTodo(td.tasks.find(x=>x.id===d.tde))}else if(d.tdl){td.list=d.tdl;ls.set('tdList',td.list);td.loaded=false;loadTodo()}else if(d.tdd){td.showDone=!td.showDone;render()}else if(d.tdf){ls.set('tdF',d.tdf==='*'?'':d.tdf);render()}else if(d.tds){ls.set('tdS',ls.get('tdS','due')==='due'?'add':'due');render()}else if(d.tdauth){login(false)}else if(d.tdre){td.loaded=false;loadTodo()}});
@@ -572,7 +577,7 @@ async function loadEvents(force){
   const tmin=pd(a).toISOString(),tmax=pd(b).toISOString(),all=[];
   await Promise.all(labels.map(async l=>{let pt='';do{const j=await api('/calendars/'+E(l.id)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true,maxResults:250,...(pt?{pageToken:pt}:{})}));
    for(const e of j.items||[]){if(e.status==='cancelled')continue;all.push(norm(e,l))}pt=j.nextPageToken||''}while(pt)}));
-  evs=all;loaded=key;
+  evs=all.filter(e=>!e.task).concat(taskEvs());loaded=key;if(all.some(e=>e.task))tdCleanup();if(!td.loaded&&!td.busy)loadTodo().then(()=>tdCleanup());
   hol={};api('/calendars/'+E(HOLCAL)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true})).then(j=>{for(const e of j.items||[])if(e.start?.date&&/元日|成人の日|建国記念|天皇誕生日|春分の日|昭和の日|憲法記念日|みどりの日|こどもの日|海の日|山の日|敬老の日|秋分の日|スポーツの日|体育の日|文化の日|勤労感謝の日|振替休日|国民の休日|即位|大喪|結婚の儀/.test(e.summary||''))hol[e.start.date]=e.summary;render()}).catch(()=>{});
  }catch(e){if(e.message!=='auth')note('予定を読み込めませんでした：'+e.message)}
  $('#ld').classList.remove('on');render()}
@@ -768,11 +773,12 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
  $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');if(it&&(it.dataset.swiped||it===open)){e.stopPropagation();e.preventDefault();if(!it.dataset.swiped)close();return}
   const x=e.target.closest('[data-xe]');if(!x)return;e.stopPropagation();const ev=evs.find(v=>v.id===x.dataset.xe);if(!ev)return;open=null;
   const row=x.closest('.swr');row.style.opacity='.4';
+  if(ev.isTask){const i=td.tasks.findIndex(t=>t.id===ev.task);try{await tapi('/lists/'+E(td.list)+'/tasks/'+E(ev.task),{method:'DELETE'});if(i>=0)td.tasks.splice(i,1);refreshTaskEvs();toast(`「${ev.title.replace(/^〆 /,'')}」を削除しました`)}catch(err){row.style.opacity='';if(err.message!=='auth')toast('削除できませんでした')}return}
   try{await api('/calendars/'+E(ev.cal)+'/events/'+E(ev.id),{method:'DELETE'});evs=evs.filter(v=>v.id!==ev.id);render();toast(`「${ev.title}」を削除しました`);loadEvents(true)}catch(err){row.style.opacity='';if(err.message!=='auth')toast('削除できませんでした')}},true);
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.09-d';
+const APPV='2026.12.10-a';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -864,7 +870,7 @@ $('#prOk').onclick=async()=>{const todo=prItems.filter(x=>x.on&&x.title.trim()&&
   drag.rows.forEach((r,i)=>{if(r===drag.row)return;let s=0;if(drag.from<to&&i>drag.from&&i<=to)s=-drag.h;if(drag.from>to&&i<drag.from&&i>=to)s=drag.h;r.style.transform=s?`translateY(${s}px)`:''})},{passive:false});
  addEventListener('pointerup',async()=>{if(!drag)return;const{from,to}=drag;drag=null;if(from===to){renderSheet();return}
   const list=dayEv(sel);const m=list.splice(from,1)[0];list.splice(to,0,m);list.forEach((e,i)=>e.ord=i+1);render();
-  try{for(const e of list){await api('/calendars/'+E(e.cal)+'/events/'+E(e.id),{method:'PATCH',body:JSON.stringify({extendedProperties:{private:{ko:String(e.ord)}}})})}}catch(err){if(err.message!=='auth')toast('並び順を保存できませんでした')}});
+  try{for(const e of list){if(e.isTask)continue;await api('/calendars/'+E(e.cal)+'/events/'+E(e.id),{method:'PATCH',body:JSON.stringify({extendedProperties:{private:{ko:String(e.ord)}}})})}}catch(err){if(err.message!=='auth')toast('並び順を保存できませんでした')}});
 })();
 // ---------- keep the focused field above the keyboard ----------
 (()=>{const vv=window.visualViewport;if(!vv)return;const setKb=()=>{const kb=Math.max(0,innerHeight-vv.height-vv.offsetTop);document.documentElement.style.setProperty('--kb',kb+'px')};vv.addEventListener('resize',setKb);vv.addEventListener('scroll',setKb);
@@ -899,7 +905,7 @@ async function start(){cover(null);note('');
 document.addEventListener('click',async ev=>{const t=ev.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.d){if(sel===d.d&&$('#sheet').classList.contains('on'))closeSheet();else openSheet(d.d);return}
  if(d.dd){sel=d.dd;view='day';loadEvents();render();return}
- if(d.e){openEd(evs.find(x=>x.id===d.e));return}
+ if(d.e){if(d.e.startsWith('task:')){openTodo(td.tasks.find(x=>x.id===d.e.slice(5)));return}openEd(evs.find(x=>x.id===d.e));return}
  if(d.add){openEd(null,d.add);return}
  if(d.v){view=d.v;if(view==='7d')sel=ymd(new Date());if(view==='month'){const x=pd(sel);cur=new Date(x.getFullYear(),x.getMonth(),1)}else if($('#sheet').classList.contains('on'))closeSheet();render();loadEvents();$('#main').scrollTop=0;return}
  if(d.c){form.cal=d.c;drawEd();$('#lp').hidden=true;return}
