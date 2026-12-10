@@ -341,7 +341,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
   <div class="mh"><button id="tdeX">キャンセル</button><span id="tdeT">ToDoの追加</span><button id="tdeS">保存</button></div>
   <div class="lpick" id="tdeLp" hidden><div class="mh"><button data-tdback="1">‹ 戻る</button><span id="tdeLpT">ラベル</span><span></span></div><div class="grp" id="tdeLl" style="margin-top:20px"></div></div>
   <div class="grp">
-   <div class="row"><input type="text" id="tdeTi" placeholder="タイトル" autocomplete="off" aria-label="タイトル" maxlength="200"></div>
+   <div class="row"><input type="text" id="tdeTi" placeholder="タイトル" autocomplete="off" aria-label="タイトル"></div>
    <button class="row" id="tdeLb" style="width:100%;text-align:left"><span class="rl">ラベル</span><span class="rv"><span class="dot" id="tdeLd"></span><span id="tdeLn"></span><span class="ch" style="font-size:18px;margin-left:2px">›</span></span></button>
   </div>
   <div class="grp">
@@ -780,7 +780,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.10-c';
+const APPV='2026.12.10-d';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
