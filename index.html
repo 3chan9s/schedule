@@ -440,6 +440,7 @@ async function loadLabels(){
  labels=items.filter(c=>(c.description||'').includes(TAG)).map(c=>({id:c.id,name:c.summaryOverride||c.summary,color:c.backgroundColor,ord:+((c.description.split(TAG)[1]||'').trim().split(/\s/)[0])||99})).sort((a,b)=>a.ord-b.ord);
  if(primary){const mp=Math.min(ls.get('mainPos',labels.length),labels.length);labels.splice(mp,0,{id:primary.id,name:'メイン',color:primary.backgroundColor||'#9a98a3',ord:999,main:true})}
  if(primary)ls.set('hint',primary.id);
+ ls.set('cLab',{p:primary?.id||'',labels});
 }
 async function setColor(id,color){await api('/users/me/calendarList/'+E(id)+q({colorRgbFormat:true}),{method:'PATCH',body:JSON.stringify({backgroundColor:color,foregroundColor:'#ffffff'})})}
 async function createLabel(name,color,ord){const c=await api('/calendars',{method:'POST',body:JSON.stringify({summary:name,description:TAG+' '+ord,timeZone:TZ})});await setColor(c.id,color);return c.id}
@@ -460,7 +461,7 @@ async function loadTodo(){td.busy=true;td.err='';if(view==='todo')render();
  try{const L=await tapi('/users/@me/lists?maxResults=100');td.lists=(L.items||[]).map(x=>({id:x.id,title:x.title||'ToDo'}));
   if(!td.lists.some(x=>x.id===td.list))td.list=td.lists[0]?.id||'';
   td.tasks=[];if(td.list){let pt='';do{const j=await tapi('/lists/'+E(td.list)+'/tasks'+q({showCompleted:true,showHidden:true,maxResults:100,...(pt?{pageToken:pt}:{})}));td.tasks.push(...(j.items||[]).filter(t=>t.title||t.notes));pt=j.nextPageToken||''}while(pt)}
-  td.loaded=true}
+  td.loaded=true;ls.set('cTd',{list:td.list,tasks:td.tasks})}
  catch(e){if(e.message!=='auth')td.err=e.kind||e.message;td.loaded=true}
  td.busy=false;refreshTaskEvs()}
 const tdDue=t=>t.due?t.due.slice(0,10):'';
@@ -575,9 +576,9 @@ async function loadEvents(force){
  $('#ld').classList.add('on');
  try{
   const tmin=pd(a).toISOString(),tmax=pd(b).toISOString(),all=[];
-  await Promise.all(labels.map(async l=>{let pt='';do{const j=await api('/calendars/'+E(l.id)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true,maxResults:250,...(pt?{pageToken:pt}:{})}));
+  await Promise.all(labels.map(async l=>{let pt='';do{const j=await api('/calendars/'+E(l.id)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true,maxResults:250,fields:'items(id,status,summary,description,start,end,recurringEventId,created,extendedProperties),nextPageToken',...(pt?{pageToken:pt}:{})}));
    for(const e of j.items||[]){if(e.status==='cancelled')continue;all.push(norm(e,l))}pt=j.nextPageToken||''}while(pt)}));
-  if(/予定を読み込めませんでした/.test($('#note').textContent))note('');
+  if(/予定を読み込めませんでした/.test($('#note').textContent))note('');ls.set('cEv',all.filter(e=>!e.task));
   evs=all.filter(e=>!e.task).concat(taskEvs());loaded=key;if(all.some(e=>e.task))tdCleanup();if(!td.loaded&&!td.busy)loadTodo().then(()=>tdCleanup());
   hol={};api('/calendars/'+E(HOLCAL)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true})).then(j=>{for(const e of j.items||[])if(e.start?.date&&/元日|成人の日|建国記念|天皇誕生日|春分の日|昭和の日|憲法記念日|みどりの日|こどもの日|海の日|山の日|敬老の日|秋分の日|スポーツの日|体育の日|文化の日|勤労感謝の日|振替休日|国民の休日|即位|大喪|結婚の儀/.test(e.summary||''))hol[e.start.date]=e.summary;render()}).catch(()=>{});
  }catch(e){if(e.message!=='auth')note(/load failed|failed to fetch|network/i.test(e.message)?'通信できなかったため、予定を読み込めませんでした。タップでもう一度読み込みます。':'予定を読み込めませんでした（タップでもう一度）：'+e.message)}
@@ -740,7 +741,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
  if(t.id==='ckSave'){const v=$('#ckIn').value.trim();ls.set('ckey',v);toast(v?'保存しました':'キーを削除しました');stStack.pop();drawSt();return}
  if(t.id==='ckDel'){ls.set('ckey','');toast('キーを削除しました');drawSt();return}
  if(t.id==='gkDel'){ls.set('gkey','');ls.set('gmodel','');toast('キーを削除しました');drawSt();return}
- if(t.id==='logout'){try{tok&&fetch('https://oauth2.googleapis.com/revoke?token='+E(tok.t),{method:'POST',mode:'no-cors'})}catch(e){}tok=null;ls.set('tok',null);ls.set('was',0);ls.set('hint','');evs=[];labels=[];$('#st').classList.remove('on');cover('login','ログアウトしました。');render();return}
+ if(t.id==='logout'){try{tok&&fetch('https://oauth2.googleapis.com/revoke?token='+E(tok.t),{method:'POST',mode:'no-cors'})}catch(e){}tok=null;ls.set('tok',null);ls.set('was',0);ls.set('hint','');ls.set('cLab',null);ls.set('cEv',null);ls.set('cTd',null);evs=[];labels=[];$('#st').classList.remove('on');cover('login','ログアウトしました。');render();return}
  if(t.id==='lbDel'){const l=labels[stEdit.i];if(!await ask(`「${l.name}」を削除しますか？ このカレンダーの予定もすべて削除されます。`))return;
   try{await api('/calendars/'+E(l.id),{method:'DELETE'});await loadLabels();stStack.pop();drawSt();loaded='';await loadEvents(true);toast('削除しました')}catch(e){if(e.message!=='auth')toast('削除できませんでした')}return}
  if(t.id==='passTg'){if(cfg.pass){cfg.pass='';saveCfg();drawSt();toast('パスコードロックをオフにしました')}else openLock('set');return}
@@ -779,7 +780,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.10-b';
+const APPV='2026.12.10-c';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -901,6 +902,7 @@ $('#note').addEventListener('click',()=>{if(/予定を読み込めませんで�
 addEventListener('online',()=>{if(tok&&labels.length){loaded='';loadEvents(true)}});
 let tt;function toast(t){const n=$('#toast');n.textContent=t;n.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>n.classList.remove('on'),2400)}
 async function start(){cover(null);note('');
+ const cl=ls.get('cLab',null);if(cl&&cl.labels&&cl.labels.length&&cl.p===ls.get('hint','')){labels=cl.labels;const ct=ls.get('cTd',null);if(ct&&ct.list===td.list&&!td.tasks.length)td.tasks=ct.tasks||[];evs=(ls.get('cEv',[])||[]).concat(taskEvs());render()}
  try{await loadLabels();loaded='';await loadEvents(true);if(!labels.some(l=>!l.main)&&!ls.get('tipped',0)){ls.set('tipped',1);toast('左上の歯車から、ラベルを作れます')}}
  catch(e){if(e.message!=='auth')note('読み込めませんでした：'+e.message)}}
 
