@@ -577,9 +577,10 @@ async function loadEvents(force){
   const tmin=pd(a).toISOString(),tmax=pd(b).toISOString(),all=[];
   await Promise.all(labels.map(async l=>{let pt='';do{const j=await api('/calendars/'+E(l.id)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true,maxResults:250,...(pt?{pageToken:pt}:{})}));
    for(const e of j.items||[]){if(e.status==='cancelled')continue;all.push(norm(e,l))}pt=j.nextPageToken||''}while(pt)}));
+  if(/予定を読み込めませんでした/.test($('#note').textContent))note('');
   evs=all.filter(e=>!e.task).concat(taskEvs());loaded=key;if(all.some(e=>e.task))tdCleanup();if(!td.loaded&&!td.busy)loadTodo().then(()=>tdCleanup());
   hol={};api('/calendars/'+E(HOLCAL)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true})).then(j=>{for(const e of j.items||[])if(e.start?.date&&/元日|成人の日|建国記念|天皇誕生日|春分の日|昭和の日|憲法記念日|みどりの日|こどもの日|海の日|山の日|敬老の日|秋分の日|スポーツの日|体育の日|文化の日|勤労感謝の日|振替休日|国民の休日|即位|大喪|結婚の儀/.test(e.summary||''))hol[e.start.date]=e.summary;render()}).catch(()=>{});
- }catch(e){if(e.message!=='auth')note('予定を読み込めませんでした：'+e.message)}
+ }catch(e){if(e.message!=='auth')note(/load failed|failed to fetch|network/i.test(e.message)?'通信できなかったため、予定を読み込めませんでした。タップでもう一度読み込みます。':'予定を読み込めませんでした（タップでもう一度）：'+e.message)}
  $('#ld').classList.remove('on');render()}
 function norm(e,l){const allDay=!!e.start?.date;let date,days=[],start='',end='';
  if(allDay){date=e.start.date;let d=date;const last=e.end?.date||addD(date,1);while(d<last&&days.length<62){days.push(d);d=addD(d,1)}}
@@ -778,7 +779,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.10-a';
+const APPV='2026.12.10-b';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -896,6 +897,8 @@ const timers={};function later(k,f){clearTimeout(timers[k]);timers[k]=setTimeout
 function cover(mode,msg){const c=$('#cover');c.classList.toggle('on',!!mode);$('#login').hidden=mode!=='login';
  if(msg)$('#cvMsg').textContent=msg;$('#cvHint').textContent=mode==='setup'?'管理者へ：index.html の CLIENT_ID を設定してください。':''}
 function note(t){$('#note').textContent=t||'';$('#note').classList.toggle('on',!!t)}
+$('#note').addEventListener('click',()=>{if(/予定を読み込めませんでした/.test($('#note').textContent)){note('');loaded='';loadEvents(true)}});
+addEventListener('online',()=>{if(tok&&labels.length){loaded='';loadEvents(true)}});
 let tt;function toast(t){const n=$('#toast');n.textContent=t;n.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>n.classList.remove('on'),2400)}
 async function start(){cover(null);note('');
  try{await loadLabels();loaded='';await loadEvents(true);if(!labels.some(l=>!l.main)&&!ls.get('tipped',0)){ls.set('tipped',1);toast('左上の歯車から、ラベルを作れます')}}
