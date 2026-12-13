@@ -815,7 +815,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.13-i';
+const APPV='2026.12.14-a';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[],prHint='';
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -842,7 +842,7 @@ async function readPhotos(fs){if(!prAppend)prRaw=[];$('#prOk').textContent='追�
  const seen=new Set(keep.map(x=>x.date+'|'+x.title));prItems=[...keep,...found.filter(x=>{const k=x.date+'|'+x.title;if(seen.has(k))return false;seen.add(k);return true})].sort((a,b)=>a.date.localeCompare(b.date));
  if(!prItems.length){$('#prBody').innerHTML=`<div class="pwait">${err?'読み取れませんでした。<br>'+esc(err):'予定が見つかりませんでした。<br>文字がはっきり写った写真で試してください。'}</div><div class="grp"><button class="srow center" id="prRetry">もう一度読み取る</button><button class="srow center" id="prHintE">補足を入れて読み取り直す</button><button class="srow center" id="prMore">別の写真を選ぶ</button></div>${prRaw.length?`<details style="padding:16px"><summary style="color:var(--mute);font-size:13px">AIの返答を見る</summary><pre style="white-space:pre-wrap;font-size:11px;color:var(--mute)">${esc(prRaw.join('\n\n'))}</pre></details>`:''}`;return}
  await markDup();drawPr();if(err)toast('一部の写真を読み取れませんでした：'+err)}
-const nt=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
+const nt=s=>String(s||'').normalize('NFKC').replace(/[‐‑‒–—―−ーｰ〜~～]/g,'-').replace(/\s+/g,'').toLowerCase().replace(/(\d{1,2}):00(?!\d)/g,'$1').replace(/(^|[^\d:])0(\d)/g,'$1$2');
 async function existingKeys(from,to){const keys=new Set();const tmin=pd(from).toISOString(),tmax=pd(addD(to,1)).toISOString();
  await Promise.all(labels.map(async l=>{let pt='';do{const j=await api('/calendars/'+E(l.id)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true,maxResults:250,...(pt?{pageToken:pt}:{})}));for(const e of j.items||[]){if(e.status==='cancelled')continue;const n=norm(e,l);for(const d of n.days)keys.add(d+'|'+nt(n.title))}pt=j.nextPageToken||''}while(pt)}));return keys}
 async function markDup(){if(!prItems.length)return;const ds=prItems.map(x=>x.date).sort();try{const k=await existingKeys(ds[0],ds[ds.length-1]);for(const x of prItems){if(x.dup===undefined){x.dup=k.has(x.date+'|'+nt(x.title));if(x.dup)x.on=false}}}catch(e){}}
