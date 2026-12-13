@@ -326,6 +326,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
   <div class="grp">
    <div class="row"><textarea id="fM" rows="3" placeholder="メモ" aria-label="メモ"></textarea></div>
    <div class="row"><span class="rl">持ち物</span><input type="text" id="fB" class="rin" placeholder="例：エプロン、財布" autocomplete="off" aria-label="持ち物"></div>
+   <div class="row"><span class="rl">場所</span><input type="text" id="fL" class="rin" placeholder="例：渋谷駅" autocomplete="off" aria-label="場所"></div>
    <div class="row"><span class="rl">URL</span><input type="url" id="fU" class="rin" placeholder="https://" autocomplete="off" autocapitalize="off" aria-label="URL"></div>
    <div class="row"><span class="rl">くり返し</span><select id="fR" aria-label="くり返し"><option value="">しない</option><option value="WEEKLY">毎週</option><option value="MONTHLY">毎月</option><option value="YEARLY">毎年</option></select></div>
   </div>
@@ -605,7 +606,7 @@ async function loadEvents(force){
  $('#ld').classList.add('on');
  try{
   const tmin=pd(a).toISOString(),tmax=pd(b).toISOString(),all=[];
-  await Promise.all(labels.map(async l=>{let pt='';do{const j=await api('/calendars/'+E(l.id)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true,maxResults:250,fields:'items(id,status,summary,description,start,end,recurringEventId,created,extendedProperties),nextPageToken',...(pt?{pageToken:pt}:{})}));
+  await Promise.all(labels.map(async l=>{let pt='';do{const j=await api('/calendars/'+E(l.id)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true,maxResults:250,fields:'items(id,status,summary,description,location,start,end,recurringEventId,created,extendedProperties),nextPageToken',...(pt?{pageToken:pt}:{})}));
    for(const e of j.items||[]){if(e.status==='cancelled')continue;all.push(norm(e,l))}pt=j.nextPageToken||''}while(pt)}));
   if(/予定を読み込めませんでした/.test($('#note').textContent))note('');ls.set('cEv',all.filter(e=>!e.task));
   evs=all.filter(e=>!e.task).concat(taskEvs());loaded=key;if(all.some(e=>e.task))tdCleanup();if(!td.loaded&&!td.busy)loadTodo().then(()=>tdCleanup());
@@ -615,7 +616,7 @@ async function loadEvents(force){
 function norm(e,l){const allDay=!!e.start?.date;let date,days=[],start='',end='';
  if(allDay){date=e.start.date;let d=date;const last=e.end?.date||addD(date,1);while(d<last&&days.length<62){days.push(d);d=addD(d,1)}}
  else{const s=new Date(e.start.dateTime),f=new Date(e.end?.dateTime||e.start.dateTime);date=ymd(s);start=hm(s);end=hm(f);var endDate=ymd(f);let last=(f.getHours()===0&&f.getMinutes()===0&&endDate>date)?addD(endDate,-1):endDate;let d=date;while(d<=last&&days.length<62){days.push(d);d=addD(d,1)}if(!days.length)days=[date]}
- return{color:e.extendedProperties?.private?.kc||'',task:e.extendedProperties?.private?.tdTask||'',endDate:allDay?days[days.length-1]:endDate,id:e.id,cal:l.id,title:e.summary||'（タイトルなし）',memo:evSplit(e.description).memo,url:evSplit(e.description).url,bring:evSplit(e.description).bring,allDay,date,days,start,end,rec:e.recurringEventId||'',created:e.created||'',ord:+(e.extendedProperties?.private?.ko||0)||null}}
+ return{color:e.extendedProperties?.private?.kc||'',task:e.extendedProperties?.private?.tdTask||'',endDate:allDay?days[days.length-1]:endDate,id:e.id,cal:l.id,title:e.summary||'（タイトルなし）',loc:e.location||'',memo:evSplit(e.description).memo,url:evSplit(e.description).url,bring:evSplit(e.description).bring,allDay,date,days,start,end,rec:e.recurringEventId||'',created:e.created||'',ord:+(e.extendedProperties?.private?.ko||0)||null}}
 
 // ---------- render ----------
 const lab=id=>labels.find(l=>l.id===id)||{name:'',color:'#9a98a3'};
@@ -657,7 +658,7 @@ const memoOpen=new Set();const linkify=s=>s.replace(/https?:\/\/[^\s<]+/g,u=>`<a
 const evSplit=s=>{s=String(s||'');let url='',bring='',m;for(;;){if((m=/\n*URL：(\S+)\s*$/.exec(s))){url=url||m[1];s=s.slice(0,m.index);continue}if((m=/\n*持ち物：([^\n]*)\s*$/.exec(s))){bring=bring||m[1].trim();s=s.slice(0,m.index);continue}break}return{memo:s.replace(/\s+$/,''),url,bring}};
 const evJoin=(memo,url,bring)=>{const ex=[url?'URL：'+url:'',bring?'持ち物：'+bring:''].filter(Boolean).join('\n');memo=(memo||'').trim();return memo+(ex?(memo?'\n\n':'')+ex:'')};
 function renderSheet(){const d=pd(sel);$('#shT').textContent=`${d.getMonth()+1}月${pad(d.getDate())}日（${WD[d.getDay()]}）${hol[sel]?' '+hol[sel]:''}`;
- $('#items').innerHTML=dayEv(sel).map(e=>`<div class="swr"><button class="swd" data-xe="${esc(e.id)}">削除</button><button class="it" data-e="${esc(e.id)}"><span class="dot" style="background:${esc(ecol(e))}"></span><span class="t">${e.allDay?'終日':esc(e.start)+'<br>'+esc(e.end)}</span><span class="ti">${esc(e.title)}</span></button>${((e.memo||'').trim()||e.url||e.bring)?`<button class="ih3${memoOpen.has(e.id)?' on':''}" data-mo="${esc(e.id)}" aria-label="詳細を見る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button>`:''}<span class="handle ih2" aria-label="並べ替え">≡</span></div>${false?`<div class="itm">${e.url?`<div class="itk"><b>URL</b><a href="${esc(/^https?:/i.test(e.url)?e.url:'https://'+e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a></div>`:''}${e.bring?`<div class="itk"><b>持ち物</b><span>${esc(e.bring)}</span></div>`:''}${(e.memo||'').trim()?`<div class="itmm">${linkify(esc(e.memo.trim()))}</div>`:''}</div>`:''}`).join('')+`<button class="add2" data-add="${sel}">＋ この日に予定を追加</button>`}
+ $('#items').innerHTML=dayEv(sel).map(e=>`<div class="swr"><button class="swd" data-xe="${esc(e.id)}">削除</button><button class="it" data-e="${esc(e.id)}"><span class="dot" style="background:${esc(ecol(e))}"></span><span class="t">${e.allDay?'終日':esc(e.start)+'<br>'+esc(e.end)}</span><span class="ti">${esc(e.title)}</span></button>${((e.memo||'').trim()||e.url||e.bring||e.loc)?`<button class="ih3${memoOpen.has(e.id)?' on':''}" data-mo="${esc(e.id)}" aria-label="詳細を見る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button>`:''}<span class="handle ih2" aria-label="並べ替え">≡</span></div>${false?`<div class="itm">${e.url?`<div class="itk"><b>URL</b><a href="${esc(/^https?:/i.test(e.url)?e.url:'https://'+e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a></div>`:''}${e.bring?`<div class="itk"><b>持ち物</b><span>${esc(e.bring)}</span></div>`:''}${(e.memo||'').trim()?`<div class="itmm">${linkify(esc(e.memo.trim()))}</div>`:''}</div>`:''}`).join('')+`<button class="add2" data-add="${sel}">＋ この日に予定を追加</button>`}
 function openSheet(ds){sel=ds;$('#sheet').classList.add('on');$('#main').style.paddingBottom='40vh';render();const c=document.querySelector('.c.sel')||document.querySelector(`.c[data-d="${ds}"]`),m=$('#main');if(c){const mr=m.getBoundingClientRect(),cr=c.getBoundingClientRect(),vis=mr.height-$('#sheet').offsetHeight;let y=m.scrollTop;if(cr.bottom-mr.top>vis)y+=cr.bottom-mr.top-vis+4;else if(cr.top<mr.top)y-=mr.top-cr.top;m.scrollTo({top:y,behavior:'smooth'})}}
 function closeSheet(){$('#sheet').classList.remove('on');$('#main').style.paddingBottom='';$('#main').scrollTop=0;render()}
 
@@ -670,7 +671,7 @@ function pickHtml(ds,selId,attr){const list=nearEvs(ds);if(!list.length)return'<
  return h.slice(6)+'</div>'}
 function openEd(e,ds){editing=e||null;form=e?{...e}:{title:'',date:ds||sel,endDate:ds||sel,allDay:true,start:'10:00',end:'11:00',cal:labels[0]?.id,memo:''};
  form.xOn=false;form.xT=null;$('#xp').hidden=true;
- $('#edT').textContent=e?'予定の編集':'予定の追加';$('#fT').value=form.title;$('#fD').value=form.date;$('#fD2').value=form.endDate||form.date;$('#fS').value=form.start||'10:00';$('#fE').value=form.end||'11:00';$('#fR').value='';$('#fR').onchange=()=>{form.rTouched=true};$('#fM').value=form.memo||'';$('#fU').value=form.url||'';$('#fB').value=form.bring||'';
+ $('#edT').textContent=e?'予定の編集':'予定の追加';$('#fT').value=form.title;$('#fD').value=form.date;$('#fD2').value=form.endDate||form.date;$('#fS').value=form.start||'10:00';$('#fE').value=form.end||'11:00';$('#fR').value='';$('#fR').onchange=()=>{form.rTouched=true};$('#fM').value=form.memo||'';$('#fU').value=form.url||'';$('#fB').value=form.bring||'';$('#fL').value=form.loc||'';
  const inst=!!(e&&e.rec);$('#fR').disabled=false;form.r0='';
  if(inst){const id=e.rec,cal=e.cal;form.r0='?';api('/calendars/'+E(cal)+'/events/'+E(id)).then(p=>{if(editing!==e)return;const m=/FREQ=(\w+)/.exec((p.recurrence||[]).find(x=>x.startsWith('RRULE'))||'');form.r0=m?m[1]:'';if(!form.rTouched)$('#fR').value=form.r0}).catch(()=>{})}
 $('#fRh').hidden=!inst;$('#fCh').hidden=!inst;$('#edDg').hidden=!e;$('#lp').hidden=true;drawEd();$('#ed').classList.add('on')}
@@ -678,7 +679,7 @@ function drawEd(){$('#fXg').hidden=!!editing;$('#fX').setAttribute('aria-checked
  $('#fCn').textContent=cl.name;$('#fCd').style.background=cl.color;document.querySelector('#ed .card').style.setProperty('--theme',cl.color);
  $('#fCb').disabled=lock;$('#fCb').querySelector('.ch').style.visibility=lock?'hidden':'';
  $('#fC').innerHTML=labels.map(l=>`<button class="srow" data-c="${esc(l.id)}"><span class="sl"><span class="dot" style="background:${esc(l.color)}"></span>${esc(l.name)}</span>${l.id===form.cal?'<span class="ck">✓</span>':'<span class="ck"></span>'}</button>`).join('')}
-function body(){const t=$('#fT').value.trim(),d=$('#fD').value||sel,d2=($('#fD2').value||d)<d?d:($('#fD2').value||d),b={summary:t,description:evJoin($('#fM').value,$('#fU').value.trim(),$('#fB').value.trim())};
+function body(){const t=$('#fT').value.trim(),d=$('#fD').value||sel,d2=($('#fD2').value||d)<d?d:($('#fD2').value||d),b={summary:t,description:evJoin($('#fM').value,$('#fU').value.trim(),$('#fB').value.trim()),location:$('#fL').value.trim()};
  if(form.allDay){b.start={date:d};b.end={date:addD(d2,1)}}
  else{let s=$('#fS').value||'10:00',f=$('#fE').value||s;let ed=d2;if(d2+f<=d+s){const x=new Date(pd(d).getTime());const[h,m]=s.split(':').map(Number);x.setHours(h+1,m);f=hm(x);ed=ymd(x)}
   b.start={dateTime:`${d}T${s}:00`,timeZone:TZ};b.end={dateTime:`${ed}T${f}:00`,timeZone:TZ}}
@@ -829,7 +830,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 function openDv(e){const L=lab(e.cal),d=pd(e.date);$('#dvD').style.background=ecol(e);$('#dvT').textContent=e.title;
  const ds=x=>{const y=pd(x);return`${y.getMonth()+1}/${y.getDate()}（${WD[y.getDay()]}）`};let w=ds(e.date);if(e.endDate&&e.endDate!==e.date)w+=' 〜 '+ds(e.endDate);w+=e.allDay?'　終日':`　${e.start}〜${e.end}`;$('#dvW').textContent=w+'　'+L.name;
  const sec=(t,html)=>`<div class="dvs">${t}</div><div class="dvv">${html}</div>`;let b='';
- if((e.memo||'').trim())b+=sec('メモ',linkify(esc(e.memo.trim())));if(e.bring)b+=sec('持ち物',esc(e.bring));if(e.url)b+=sec('URL',`<a href="${esc(/^https?:/i.test(e.url)?e.url:'https://'+e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a>`);
+ if((e.memo||'').trim())b+=sec('メモ',linkify(esc(e.memo.trim())));if(e.bring)b+=sec('持ち物',esc(e.bring));if(e.loc)b+=sec('場所',`<a href="https://maps.apple.com/?q=${encodeURIComponent(e.loc)}" target="_blank" rel="noopener">${esc(e.loc)}</a>`);if(e.url)b+=sec('URL',`<a href="${esc(/^https?:/i.test(e.url)?e.url:'https://'+e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a>`);
  $('#dvB').innerHTML=b;$('.dvc').style.setProperty('--theme',L.color);$('#dv').classList.add('on')}
 $('#dvX').onclick=()=>$('#dv').classList.remove('on');$('#dv').addEventListener('click',e=>{if(e.target===$('#dv'))$('#dv').classList.remove('on')});
 $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');if(it&&(it.dataset.swiped||it===open)){e.stopPropagation();e.preventDefault();if(!it.dataset.swiped)close();return}
@@ -841,7 +842,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.14-l';
+const APPV='2026.12.14-m';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[],prHint='';
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -933,7 +934,7 @@ $('#prX').onclick=()=>$('#pr').classList.remove('on');
 $('#fX').onclick=()=>{form.xOn=!form.xOn;if(!form.xOn)form.xT=null;drawEd();if(form.xOn&&!form.xT){const ev=autoPick($('#fD').value||form.date,form.cal);if(ev)selectX(ev);else $('#fXb').click()}};
 $('#fXb').onclick=()=>{$('#xpL').innerHTML=pickHtml($('#fD').value||form.date,form.xT?.id,'data-xs');$('#xp').hidden=false};
 $('#xpB').onclick=()=>$('#xp').hidden=true;
-function selectX(ev){form.xT=ev;form.cal=ev.cal;if(!$('#fT').value.trim()){$('#fT').value=ev.title;form.allDay=ev.allDay;$('#fD').value=ev.date;$('#fD2').value=ev.endDate||ev.date;if(!ev.allDay){$('#fS').value=ev.start;$('#fE').value=ev.end}if(!$('#fM').value.trim())$('#fM').value=ev.memo||'';if(!$('#fU').value)$('#fU').value=ev.url||'';if(!$('#fB').value)$('#fB').value=ev.bring||''}$('#xp').hidden=true;drawEd()}
+function selectX(ev){form.xT=ev;form.cal=ev.cal;if(!$('#fT').value.trim()){$('#fT').value=ev.title;form.allDay=ev.allDay;$('#fD').value=ev.date;$('#fD2').value=ev.endDate||ev.date;if(!ev.allDay){$('#fS').value=ev.start;$('#fE').value=ev.end}if(!$('#fM').value.trim())$('#fM').value=ev.memo||'';if(!$('#fU').value)$('#fU').value=ev.url||'';if(!$('#fB').value)$('#fB').value=ev.bring||'';if(!$('#fL').value)$('#fL').value=ev.loc||''}$('#xp').hidden=true;drawEd()}
 $('#xpL').addEventListener('click',e=>{const b=e.target.closest('[data-xs]');if(!b)return;const ev=evs.find(x=>x.id===b.dataset.xs);if(ev)selectX(ev)});
 let pxI=-1;
 $('#pxpB').onclick=()=>$('#pxp').hidden=true;$('#phpB').onclick=()=>$('#php').hidden=true;
