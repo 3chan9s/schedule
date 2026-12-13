@@ -98,7 +98,7 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 #prHintT{width:100%;border:0;background:none;font:inherit;font-size:15px;resize:none;padding:10px 0;color:var(--ink)}
 .prhrow{position:relative}.prhrow textarea{padding-right:52px!important}.prhb{position:absolute;right:10px;top:8px;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--mute);font-size:10px;line-height:1}.prhb svg{width:22px;height:22px}.prhb[aria-expanded=true]{color:var(--theme)}
 .prhl{border-top:1px solid var(--line)}.prhl[hidden]{display:none}.prhi{padding:12px 16px!important;min-height:0!important;font-size:15px!important}.prhi .sl{white-space:normal;line-height:1.45;flex:1}
-.prbar{display:flex;justify-content:space-between;padding:14px 16px 6px}.prbar button{font-size:13px;font-weight:600;color:var(--theme);height:28px;padding:0 2px}
+.prbar{display:flex;justify-content:space-between;padding:14px 16px 6px}.prbar button{font-size:12px;font-weight:600;color:var(--theme);padding:3px 10px;border-radius:12px;border:1.5px solid var(--theme)}.prbar button:active{background:var(--theme);color:#fff}
 .prlast{display:block;margin:8px 16px 0;font-size:13px;color:var(--theme);text-align:left}.prhint{margin:12px 16px 0;padding:8px 12px;border-radius:10px;background:var(--dim);font-size:13px;color:var(--mute);white-space:pre-wrap}
 .xpt{display:inline-block;min-width:44px;color:var(--mute);font-size:13px;margin-right:6px;font-variant-numeric:tabular-nums}.xpn{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pxr{font-size:12px;height:26px;padding:0 10px;border-radius:13px;background:var(--dim);color:var(--mute);font-weight:600}.pxr.on{background:var(--theme);color:#fff}.pxs{font-size:12px;height:26px;padding:0 8px 0 10px;border-radius:13px;background:color-mix(in srgb,var(--theme) 14%,transparent);color:var(--theme);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -819,7 +819,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.14-d';
+const APPV='2026.12.14-e';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[],prHint='';
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
