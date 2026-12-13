@@ -259,7 +259,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 .tdadd{display:flex;gap:8px;margin:0 0 8px}.tdadd input{flex:1;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 .tdadd button{flex:none;height:42px;padding:0 16px;border-radius:12px;background:var(--theme);color:#fff;font-weight:600}
 .tdr{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
-.tswr{position:relative;overflow:hidden}.tdit{position:relative;z-index:1;background:var(--bg);touch-action:pan-y}.tdit.dragging{transition:none}.tdit:not(.dragging){transition:transform .2s}
+.tswr{position:relative;overflow:hidden}.tdit{position:relative;z-index:1;background:var(--paper);touch-action:pan-y}.tdit.dragging{transition:none}.tdit:not(.dragging){transition:transform .2s}
 .tdc{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;padding:0}
 .tdc svg{width:14px;height:14px;opacity:0}.tdr.dn .tdc{background:var(--theme);border-color:var(--theme);color:#fff}.tdr.dn .tdc svg{opacity:1}
 .tdb{flex:1;text-align:left;padding:0;min-width:0}.tdb b{display:block;font-weight:500;font-size:15px;overflow-wrap:anywhere}
@@ -819,7 +819,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.14-f';
+const APPV='2026.12.14-g';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[],prHint='';
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
