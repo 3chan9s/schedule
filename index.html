@@ -253,6 +253,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 .tdadd{display:flex;gap:8px;margin:0 0 8px}.tdadd input{flex:1;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 .tdadd button{flex:none;height:42px;padding:0 16px;border-radius:12px;background:var(--theme);color:#fff;font-weight:600}
 .tdr{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.tswr{position:relative;overflow:hidden}.tdit{position:relative;z-index:1;background:var(--bg);touch-action:pan-y}.tdit.dragging{transition:none}.tdit:not(.dragging){transition:transform .2s}
 .tdc{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;padding:0}
 .tdc svg{width:14px;height:14px;opacity:0}.tdr.dn .tdc{background:var(--theme);border-color:var(--theme);color:#fff}.tdr.dn .tdc svg{opacity:1}
 .tdb{flex:1;text-align:left;padding:0;min-width:0}.tdb b{display:block;font-weight:500;font-size:15px;overflow-wrap:anywhere}
@@ -479,7 +480,7 @@ function todoHtml(){
  const today=ymd(new Date());
  const row=t=>{const dn=t.status==='completed',du=tdDue(t),d=du?pd(du):null;
   const sp=tdSplit(t.notes),sd=sp.start?pd(sp.start):null;const sub=[du?`${sd?`${sd.getMonth()+1}/${sd.getDate()}〜`:''}${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）締切${!dn&&du<today?' 期限切れ':''}`:(sd?`${sd.getMonth()+1}/${sd.getDate()}〜`:''),sp.memo?sp.memo.split('\n')[0]:''].filter(Boolean).join('　');
-  return`<div class="tdr${dn?' dn':''}"><button class="tdc" data-tdc="${esc(t.id)}" aria-label="${dn?'未完了に戻す':'完了にする'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></button><button class="tdb" data-tde="${esc(t.id)}"><b>${(()=>{const l=tdLab(t);return l?`<i class="tdld" style="background:${lab(l).color}"></i>`:''})()}${esc(t.title||'（タイトルなし）')}</b>${sub?`<small class="${!dn&&du&&du<today?'od':''}">${esc(sub)}</small>`:''}</button></div>`};
+  return`<div class="tswr"><button class="swd" data-xtd="${esc(t.id)}">削除</button><div class="tdr tdit${dn?' dn':''}"><button class="tdc" data-tdc="${esc(t.id)}" aria-label="${dn?'未完了に戻す':'完了にする'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></button><button class="tdb" data-tde="${esc(t.id)}"><b>${(()=>{const l=tdLab(t);return l?`<i class="tdld" style="background:${lab(l).color}"></i>`:''})()}${esc(t.title||'（タイトルなし）')}</b>${sub?`<small class="${!dn&&du&&du<today?'od':''}">${esc(sub)}</small>`:''}</button></div></div>`};
  const flt=ls.get('tdF',''),srt=ls.get('tdS','due'),pass=t=>!flt||(flt==='-'?!tdLab(t):tdLab(t)===flt);
  const byPos=(a,b)=>String(a.position||'').localeCompare(String(b.position||''));
  const open=td.tasks.filter(t=>t.status!=='completed'&&pass(t)).sort(srt==='due'?(a,b)=>(tdDue(a)||'9').localeCompare(tdDue(b)||'9')||byPos(a,b):byPos);
@@ -769,6 +770,20 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
   try{let n=0;for(const l of labels){if(l.main)continue;n++;if(l.ord!==n){l.ord=n;await api('/calendars/'+E(l.id),{method:'PATCH',body:JSON.stringify({description:TAG+' '+n})})}}}catch(e){if(e.message!=='auth')toast('並び順を保存できませんでした')}});
 })();
 
+// ---------- swipe left to delete ToDo ----------
+(()=>{let s=null,open=null;const W=84;const close=()=>{if(open){open.style.transform='';open=null}};
+ document.addEventListener('pointerdown',e=>{const it=e.target.closest('.tdit');if(!it){if(open&&!e.target.closest('[data-xtd]'))close();return}if(open&&open!==it)close();s={it,x:e.clientX,y:e.clientY,base:it===open?-W:0,moved:false,id:e.pointerId}});
+ document.addEventListener('pointermove',e=>{if(!s)return;const dx=e.clientX-s.x,dy=e.clientY-s.y;if(!s.moved){if(Math.abs(dx)<8)return;if(Math.abs(dy)>Math.abs(dx)){s=null;return}s.moved=true;s.it.classList.add('dragging');try{s.it.setPointerCapture(s.id)}catch(_){}}
+  s.it.style.transform=`translateX(${Math.max(-W-30,Math.min(0,s.base+dx))}px)`});
+ const end=()=>{if(!s)return;const{it,moved}=s;s=null;it.classList.remove('dragging');if(!moved)return;const cur=new DOMMatrix(getComputedStyle(it).transform).m41;
+  if(cur<-W/2){it.style.transform=`translateX(${-W}px)`;open=it}else{it.style.transform='';if(open===it)open=null}it.dataset.swiped='1';setTimeout(()=>delete it.dataset.swiped,350)};
+ document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+ document.addEventListener('click',async e=>{const it=e.target.closest('.tdit');if(it&&(it.dataset.swiped||it===open)){e.stopPropagation();e.preventDefault();if(!it.dataset.swiped)close();return}
+  const x=e.target.closest('[data-xtd]');if(!x)return;e.stopPropagation();const t=td.tasks.find(v=>v.id===x.dataset.xtd);if(!t)return;
+  if(!await ask(`「${t.title}」を削除してもよろしいですか？`,'','ToDoの削除')){close();return}open=null;const i=td.tasks.indexOf(t);td.tasks.splice(i,1);refreshTaskEvs();
+  try{await tapi('/lists/'+E(td.list)+'/tasks/'+E(t.id),{method:'DELETE'});toast(`「${t.title}」を削除しました`)}catch(err){td.tasks.splice(i,0,t);refreshTaskEvs();if(err.message!=='auth')toast('削除できませんでした')}},true);
+})();
+
 // ---------- swipe left to delete in the day list ----------
 (()=>{let s=null,open=null;const W=84;
  const close=()=>{if(open){open.style.transform='';open=null}};
@@ -787,7 +802,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.13-e';
+const APPV='2026.12.13-f';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[],prHint='';
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
