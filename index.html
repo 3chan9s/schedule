@@ -76,9 +76,9 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .items{overflow-y:auto;flex:1}
 .swr{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:var(--paper)}
 .swr .ih2{position:absolute;right:0;top:0;bottom:0;width:44px;z-index:2;border-left:0;margin:0;font-size:18px;display:grid;place-items:center;color:var(--mute);touch-action:none}
-.swr .it{padding-right:48px}
+.swr .it{padding-right:48px}.swr .ih2{transition:opacity .15s}.swr:has(.it[style*="translateX(-"]) .ih2{opacity:0;pointer-events:none}
 .swr.drag{z-index:5;box-shadow:0 6px 20px #0003}.swr.shift{transition:transform .15s}
-.swd{position:absolute;top:0;right:0;bottom:0;width:84px;background:#ff3b30;color:#fff;font-size:15px;font-weight:600;z-index:3}
+.swd{position:absolute;top:0;right:0;bottom:0;width:84px;background:#ff3b30;color:#fff;font-size:15px;font-weight:600}
 .it{position:relative;z-index:1;background:var(--paper);display:grid;grid-template-columns:12px 40px 1fr;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 14px;min-height:46px;touch-action:pan-y;transition:transform .2s}
 .it.dragging{transition:none}
 .dot{width:12px;height:12px;border-radius:50%}
@@ -787,7 +787,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.13-d';
+const APPV='2026.12.13-e';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[],prHint='';
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
