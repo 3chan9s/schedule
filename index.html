@@ -98,7 +98,7 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 #prHintT{width:100%;border:0;background:none;font:inherit;font-size:15px;resize:none;padding:10px 0;color:var(--ink)}
 .prhrow{position:relative}.prhrow textarea{padding-right:52px!important}.prhb{position:absolute;right:10px;top:8px;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--mute);font-size:10px;line-height:1}.prhb svg{width:22px;height:22px}.prhb[aria-expanded=true]{color:var(--theme)}
 .prhl{border-top:1px solid var(--line)}.prhl[hidden]{display:none}.prhi{padding:12px 16px!important;min-height:0!important;font-size:15px!important}.prhi .sl{white-space:normal;line-height:1.45;flex:1}
-#pr.one .prbar,#pr.one .pxr,#pr.one .pxs,#pr.one .dupb{display:none!important}#pr.one .pc{border-radius:50%}
+#pr.one .pxr,#pr.one .pxs,#pr.one .dupb{display:none!important}#pr.one .prbar{visibility:hidden}#pr.one .pc{border-radius:50%}
 .prbar{display:flex;justify-content:space-between;padding:14px 16px 6px}.prbar button{font-size:12px;font-weight:600;color:var(--theme);padding:3px 10px;border-radius:12px;border:1.5px solid var(--theme)}.prbar button:active{background:var(--theme);color:#fff}
 .prlast{display:block;margin:8px 16px 0;font-size:13px;color:var(--theme);text-align:left}.prhint{margin:12px 16px 0;padding:8px 12px;border-radius:10px;background:var(--dim);font-size:13px;color:var(--mute);white-space:pre-wrap}
 .xpt{display:inline-block;min-width:44px;color:var(--mute);font-size:13px;margin-right:6px;font-variant-numeric:tabular-nums}.xpn{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -183,7 +183,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 .modal.full{align-items:stretch}
-.card.fullc{max-width:none;height:100%;border-radius:0;display:flex;flex-direction:column;padding:0}
+.card.fullc{max-width:none;height:100%;border-radius:0;display:flex;flex-direction:column;padding:0!important;overflow:hidden!important}.fullc>.mh{flex:none}.fullc>.stb{min-height:0;overflow-x:hidden;overscroll-behavior:contain}
 .mh.top{padding-top:calc(env(safe-area-inset-top) + 24px);padding-bottom:6px}
 .stb{flex:1;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom) + 30px + var(--kb,0px))}
 .gh{padding:20px 16px 6px;font-size:13px;color:var(--mute)}
@@ -343,7 +343,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 
 <div class="modal full" id="pr" role="dialog" aria-modal="true" aria-label="写真から追加">
  <div class="card ios fullc">
-  <div class="mh top"><button id="prX">キャンセル</button><span>写真から追加</span><button id="prOk">追加</button></div>
+  <div class="mh top"><button id="prX">キャンセル</button><span id="prTt">写真から追加</span><button id="prOk">追加</button></div>
   <div class="lpick" id="php" hidden><div class="mh top"><button id="phpB">‹ 戻る</button><span>補足の履歴</span><span></span></div><p class="hint ih" style="margin:14px 16px 0">最近使った補足（3件まで）。押すと補足の欄に入ります。</p><div class="grp" id="phpL" style="margin-top:10px"></div></div>
   <div class="lpick" id="pxp" hidden><div class="mh top"><button id="pxpB">‹ 戻る</button><span>変更する予定</span><span></span></div><p class="hint ih" style="margin:14px 16px 0">前後1週間の予定から選べます。</p><div id="pxpL"></div></div>
   <div class="lpick" id="prp" hidden><div class="mh top"><button id="prpB">‹ 戻る</button><span>ラベル</span><span></span></div><div class="grp" id="prpL" style="margin-top:20px"></div></div>
@@ -820,14 +820,14 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.14-h';
+const APPV='2026.12.14-i';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[],prHint='';
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
  if(!v){const objs=txt.match(/\{[^{}]*\}/g)||[];v=objs.map(o=>{try{return JSON.parse(o)}catch(_){return null}}).filter(Boolean)}}
  if(v&&!Array.isArray(v)){v=v.events||v.items||Object.values(v).find(Array.isArray)||[v]}return Array.isArray(v)?v:[]}
 let prOne=null;
-$('#photo').onclick=()=>{prOne=editing||null;$('#pr').classList.toggle('one',!!prOne);const cl=cfg.ai==='claude';if(!ls.get(cl?'ckey':'gkey','')){toast(`先に${cl?'Claude':'Gemini'}のAPIキーを設定してください`);stStack=['main',cl?'ckey':'gkey'];drawSt();$('#st').classList.add('on');return}prAppend=false;$('#pfile').value='';$('#pfile').click()};
+$('#photo').onclick=()=>{prOne=editing||null;$('#pr').classList.toggle('one',!!prOne);$('#prTt').textContent=prOne?'写真から予定を編集':'写真から追加';const cl=cfg.ai==='claude';if(!ls.get(cl?'ckey':'gkey','')){toast(`先に${cl?'Claude':'Gemini'}のAPIキーを設定してください`);stStack=['main',cl?'ckey':'gkey'];drawSt();$('#st').classList.add('on');return}prAppend=false;$('#pfile').value='';$('#pfile').click()};
 let prAppend=false;
 $('#pfile').onchange=()=>{const fs=[...$('#pfile').files];if(!fs.length)return;if(prAppend){prFiles.push(...fs);readPhotos(fs);return}prFiles=[...fs];prHint='';showPrep()};
 const prHist=()=>{const a=ls.get('prHints',null);if(Array.isArray(a))return a;const l=ls.get('prHint','');return l?[l]:[]};
