@@ -76,7 +76,8 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .items{overflow-y:auto;flex:1}
 .swr{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:var(--paper)}
 .swr .ih2{position:absolute;right:0;top:0;bottom:0;width:44px;z-index:2;border-left:0;margin:0;font-size:18px;display:grid;place-items:center;color:var(--mute);touch-action:none}
-.swr .it{padding-right:48px}.swr .ih2{transition:opacity .15s}.swr:has(.it[style*="translateX(-"]) .ih2{opacity:0;pointer-events:none}
+.swr .it{padding-right:48px}.swr:has(.ih3) .it{padding-right:88px}.swr .ih3{position:absolute;right:44px;top:0;bottom:0;width:40px;z-index:2;display:grid;place-items:center;color:var(--mute)}.swr .ih3 svg{width:20px;height:20px}.swr .ih3.on{color:var(--theme)}.itm{padding:2px 16px 12px 74px;font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-wrap;word-break:break-word;border-bottom:1px solid var(--line);background:var(--paper)}.itm a{color:var(--theme)}
+.swr:has(.it[style*="translateX(-"]) .ih3{opacity:0;pointer-events:none}.swr .ih2{transition:opacity .15s}.swr:has(.it[style*="translateX(-"]) .ih2{opacity:0;pointer-events:none}
 .swr.drag{z-index:5;box-shadow:0 6px 20px #0003}.swr.shift{transition:transform .15s}
 .swd{position:absolute;top:0;right:0;bottom:0;width:84px;background:#ff3b30;color:#fff;font-size:15px;font-weight:600}
 .it{position:relative;z-index:1;background:var(--paper);display:grid;grid-template-columns:12px 40px 1fr;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 14px;min-height:46px;touch-action:pan-y;transition:transform .2s}
@@ -642,8 +643,9 @@ function render(){
    h+=`<div class="dayrow${cls(d)}"><button class="dh" data-dd="${ds}"><b>${d.getDate()}</b><small>${d.getMonth()+1}月 ${WD[d.getDay()]}</small></button><div class="ev">${hol[ds]?`<span class="hn">${esc(hol[ds])}</span>`:''}${ev.length?ev.map(e=>`<button data-e="${esc(e.id)}" style="text-align:left">${chip(e,true)}</button>`).join(''):''}<button class="add2" data-add="${ds}">＋ 追加</button></div></div>`}
   v.innerHTML=`<div class="list">${h}</div>`}
  if(open)renderSheet()}
+const memoOpen=new Set();const linkify=s=>s.replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 function renderSheet(){const d=pd(sel);$('#shT').textContent=`${d.getMonth()+1}月${pad(d.getDate())}日（${WD[d.getDay()]}）${hol[sel]?' '+hol[sel]:''}`;
- $('#items').innerHTML=dayEv(sel).map(e=>`<div class="swr"><button class="swd" data-xe="${esc(e.id)}">削除</button><button class="it" data-e="${esc(e.id)}"><span class="dot" style="background:${esc(ecol(e))}"></span><span class="t">${e.allDay?'終日':esc(e.start)+'<br>'+esc(e.end)}</span><span class="ti">${esc(e.title)}</span></button><span class="handle ih2" aria-label="並べ替え">≡</span></div>`).join('')+`<button class="add2" data-add="${sel}">＋ この日に予定を追加</button>`}
+ $('#items').innerHTML=dayEv(sel).map(e=>`<div class="swr"><button class="swd" data-xe="${esc(e.id)}">削除</button><button class="it" data-e="${esc(e.id)}"><span class="dot" style="background:${esc(ecol(e))}"></span><span class="t">${e.allDay?'終日':esc(e.start)+'<br>'+esc(e.end)}</span><span class="ti">${esc(e.title)}</span></button>${(e.memo||'').trim()?`<button class="ih3${memoOpen.has(e.id)?' on':''}" data-mo="${esc(e.id)}" aria-label="メモを見る" aria-expanded="${memoOpen.has(e.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7.5L19 8v12.5H7z"/><path d="M14.5 3.5V8H19M10 12.5h6M10 16h6"/></svg></button>`:''}<span class="handle ih2" aria-label="並べ替え">≡</span></div>${memoOpen.has(e.id)&&(e.memo||'').trim()?`<div class="itm">${linkify(esc(e.memo.trim()))}</div>`:''}`).join('')+`<button class="add2" data-add="${sel}">＋ この日に予定を追加</button>`}
 function openSheet(ds){sel=ds;$('#sheet').classList.add('on');$('#main').style.paddingBottom='40vh';render();const c=document.querySelector('.c.sel')||document.querySelector(`.c[data-d="${ds}"]`),m=$('#main');if(c){const mr=m.getBoundingClientRect(),cr=c.getBoundingClientRect(),vis=mr.height-$('#sheet').offsetHeight;let y=m.scrollTop;if(cr.bottom-mr.top>vis)y+=cr.bottom-mr.top-vis+4;else if(cr.top<mr.top)y-=mr.top-cr.top;m.scrollTo({top:y,behavior:'smooth'})}}
 function closeSheet(){$('#sheet').classList.remove('on');$('#main').style.paddingBottom='';$('#main').scrollTop=0;render()}
 
@@ -811,7 +813,8 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
  const end=e=>{if(!s)return;const{it,moved,base}=s;s=null;it.classList.remove('dragging');if(!moved)return;const dx=e.clientX-(e.clientX-0);const cur=new DOMMatrix(getComputedStyle(it).transform).m41;
   if(cur<-W/2){it.style.transform=`translateX(${-W}px)`;open=it}else{it.style.transform='';if(open===it)open=null}it.dataset.swiped='1';setTimeout(()=>delete it.dataset.swiped,350)};
  $('#items').addEventListener('pointerup',end);$('#items').addEventListener('pointercancel',end);
- $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');if(it&&(it.dataset.swiped||it===open)){e.stopPropagation();e.preventDefault();if(!it.dataset.swiped)close();return}
+ $('#items').addEventListener('click',e=>{const m=e.target.closest('[data-mo]');if(!m)return;e.stopPropagation();const id=m.dataset.mo;memoOpen.has(id)?memoOpen.delete(id):memoOpen.add(id);renderSheet()},true);
+$('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');if(it&&(it.dataset.swiped||it===open)){e.stopPropagation();e.preventDefault();if(!it.dataset.swiped)close();return}
   const x=e.target.closest('[data-xe]');if(!x)return;e.stopPropagation();const ev=evs.find(v=>v.id===x.dataset.xe);if(!ev)return;open=null;
   if(!await ask(`「${ev.title.replace(/^〆 /,'')}」を削除してもよろしいですか？`,'',ev.isTask?'ToDoの削除':'予定の削除')){renderSheet();return}
   const row=x.closest('.swr');row.style.opacity='.4';
@@ -820,7 +823,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.14-i';
+const APPV='2026.12.14-j';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[],prHint='';
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
