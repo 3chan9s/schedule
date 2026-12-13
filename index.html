@@ -78,7 +78,7 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .swr .ih2{position:absolute;right:0;top:0;bottom:0;width:44px;z-index:2;border-left:0;margin:0;font-size:18px;display:grid;place-items:center;color:var(--mute);touch-action:none}
 .swr .it{padding-right:48px}
 .swr.drag{z-index:5;box-shadow:0 6px 20px #0003}.swr.shift{transition:transform .15s}
-.swd{position:absolute;top:0;right:0;bottom:0;width:84px;background:#ff3b30;color:#fff;font-size:15px;font-weight:600}
+.swd{position:absolute;top:0;right:0;bottom:0;width:84px;background:#ff3b30;color:#fff;font-size:15px;font-weight:600;z-index:3}
 .it{position:relative;z-index:1;background:var(--paper);display:grid;grid-template-columns:12px 40px 1fr;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 14px;min-height:46px;touch-action:pan-y;transition:transform .2s}
 .it.dragging{transition:none}
 .dot{width:12px;height:12px;border-radius:50%}
@@ -93,7 +93,10 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .pbtn.mini{position:absolute;right:12px;bottom:8px;width:auto;height:32px;border-radius:16px;padding:0 12px 0 10px;display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600}
 
 .fab{width:48px;height:48px;border-radius:50%;background:var(--theme);color:#fff;font-size:28px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 10px #0003;flex:none}
-.modal{position:fixed;inset:0;background:#0006;display:none;z-index:10;align-items:flex-end;justify-content:center}#cf{z-index:30}
+.modal{position:fixed;inset:0;background:#0006;display:none;z-index:10;align-items:flex-end;justify-content:center}#cf{z-index:30;align-items:center;background:#0005}
+.ial{width:270px;border-radius:14px;background:light-dark(rgba(242,242,247,.96),rgba(44,44,46,.96));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);overflow:hidden;text-align:center;animation:ialIn .2s ease;color:light-dark(#000,#fff)}@keyframes ialIn{from{opacity:0;transform:scale(1.12)}}
+.ialb{padding:19px 16px 18px}.ialb b{display:block;font-size:17px;font-weight:600;line-height:1.3}.ialb p{margin:4px 0 0;font-size:13px;line-height:1.4}.ialb p:empty{display:none}
+.iala{display:flex;border-top:.5px solid light-dark(rgba(60,60,67,.3),rgba(84,84,88,.65))}.iala button{flex:1;height:44px;font-size:17px;color:#007aff;background:none}.iala button+button{border-left:.5px solid light-dark(rgba(60,60,67,.3),rgba(84,84,88,.65))}.iala button:active{background:light-dark(rgba(0,0,0,.06),rgba(255,255,255,.08))}#cfY.cfdz{color:#ff3b30}#cfY.cfok{font-weight:600}.iala button{padding:0;margin:0;border-radius:0;width:auto}
 .modal.on{display:flex}
 .ttlb{color:#fff;font:inherit;font-weight:600;padding:0 4px;height:36px;line-height:36px}
 #mp{align-items:flex-start;background:#0004}#mp .mpc{margin-top:calc(var(--hh,60px) + 4px);width:calc(100% - 20px);max-width:400px;border-radius:18px;padding:12px 0 6px;box-shadow:0 12px 34px #0003;animation:mpIn .18s ease;overflow:hidden}@keyframes mpIn{from{opacity:0;transform:translateY(-8px) scale(.98)}}
@@ -332,11 +335,8 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
  </div>
 </div>
 
-<div class="modal" id="cf" role="alertdialog" aria-modal="true" aria-labelledby="cfT">
- <div class="card" style="padding:20px 18px calc(env(safe-area-inset-bottom) + 18px)">
-  <p id="cfT" style="margin:0 0 12px;font-size:16px"></p>
-  <div class="row2"><button class="btn ghost" id="cfN">やめる</button><button class="btn" id="cfY" style="background:var(--sun)">削除する</button></div>
- </div>
+<div class="modal" id="cf" role="alertdialog" aria-modal="true" aria-labelledby="cfH" aria-describedby="cfT">
+ <div class="ial"><div class="ialb"><b id="cfH"></b><p id="cfT"></p></div><div class="iala"><button id="cfN">キャンセル</button><button id="cfY">削除する</button></div></div>
 </div>
 <div class="modal" id="tde" role="dialog" aria-modal="true" aria-label="ToDo">
  <div class="card ios">
@@ -561,7 +561,7 @@ async function saveTodo(){if(tdSaving)return;const title=$('#tdeTi').value.trim(
   toast('保存しました')}
  catch(e){if(e.message!=='auth')toast('保存できませんでした：'+e.message)}
  tdSaving=false;render()}
-async function delTodo(){const t=td.edit;if(!t||!await ask(`「${t.title}」を削除しますか？`))return;const link=tf.link;await slideDown($('#tde'));td.edit=null;const i=td.tasks.indexOf(t);td.tasks.splice(i,1);refreshTaskEvs();
+async function delTodo(){const t=td.edit;if(!t||!await ask(`「${t.title}」を削除してもよろしいですか？`,'','ToDoの削除'))return;const link=tf.link;await slideDown($('#tde'));td.edit=null;const i=td.tasks.indexOf(t);td.tasks.splice(i,1);refreshTaskEvs();
  try{await tapi('/lists/'+E(td.list)+'/tasks/'+E(t.id),{method:'DELETE'});
   const l=link||await tdFindEv(t.id).catch(()=>null);if(l){await api('/calendars/'+E(l.cal)+'/events/'+E(l.id),{method:'DELETE'}).catch(()=>{});tdMapSet(t.id,null);loaded='';loadEvents(true).catch(()=>{})}
   toast('削除しました')}catch(e){td.tasks.splice(i,0,t);refreshTaskEvs();toast('削除できませんでした')}}
@@ -650,7 +650,7 @@ let saving=false;const slideDown=m=>new Promise(r=>{m.classList.add('closing');s
 const busy=on=>{saving=on;const s=$('#edS');s.disabled=on;s.classList.toggle('busy',on);s.innerHTML=on?'<i class="spin"></i>保存中':'保存'};
 async function saveEd(){if(saving)return;if(!$('#fT').value.trim()){toast('タイトルを入れてください');$('#fT').focus();return}
  document.activeElement?.blur?.();busy(true);try{
- if(!editing){const d=$('#fD').value||sel,t=nt($('#fT').value);let dup=evs.some(e=>e.days.includes(d)&&nt(e.title)===t);if(!dup){try{dup=(await existingKeys(d,d)).has(d+'|'+t)}catch(e){}}if(dup&&!await ask('同じ日に同じ名前の予定がすでにあります。それでも追加しますか？','追加する')){busy(false);return}}
+ if(!editing){const d=$('#fD').value||sel,t=nt($('#fT').value);let dup=evs.some(e=>e.days.includes(d)&&nt(e.title)===t);if(!dup){try{dup=(await existingKeys(d,d)).has(d+'|'+t)}catch(e){}}if(dup&&!await ask('同じ日に同じ名前の予定がすでにあります。それでも追加しますか？','追加する','重複している予定')){busy(false);return}}
  let b=body();const cal=form.cal||labels[0]?.id;
  const down=slideDown($('#ed'));const oCal=editing?.cal;if(editing){const o=evs.find(e=>e.id===editing.id);if(o){o.title=b.summary||o.title;o.cal=cal;render()}}
  try{if(!editing)await api('/calendars/'+E(cal)+'/events',{method:'POST',body:JSON.stringify(b)});
@@ -673,8 +673,8 @@ async function saveEd(){if(saving)return;if(!$('#fT').value.trim()){toast('タ�
   await Promise.all([loadEvents(true).catch(()=>{}),down]);toast('保存しました')}
  catch(e){await down;loadEvents(true).catch(()=>{});if(e.message!=='auth'){$('#ed').classList.add('on');toast('保存できませんでした：'+e.message)}}
  busy(false)}catch(e){busy(false);throw e}}
-function ask(t,yes){return new Promise(r=>{$('#cfT').textContent=t;$('#cfY').textContent=yes||'削除する';$('#cfY').style.background=yes?'var(--theme)':'var(--sun)';$('#cf').classList.add('on');$('#cfY').onclick=()=>{$('#cf').classList.remove('on');r(true)};$('#cfN').onclick=()=>{$('#cf').classList.remove('on');r(false)}})}
-async function delEd(){if(!editing||!await ask(`「${editing.title}」を削除しますか？`))return;
+function ask(t,yes,head){return new Promise(r=>{$('#cfH').textContent=head||t;$('#cfT').textContent=head?t:'';$('#cfY').textContent=yes||'削除する';$('#cfY').className=yes?'cfok':'cfdz';$('#cf').classList.add('on');$('#cfY').onclick=()=>{$('#cf').classList.remove('on');r(true)};$('#cfN').onclick=()=>{$('#cf').classList.remove('on');r(false)}})}
+async function delEd(){if(!editing||!await ask(`「${editing.title}」を削除してもよろしいですか？`,'','予定の削除'))return;
  try{await api('/calendars/'+E(editing.cal)+'/events/'+E(editing.id),{method:'DELETE'});$('#ed').classList.remove('on');toast('削除しました');await loadEvents(true)}catch(e){if(e.message!=='auth')toast('削除できませんでした')}}
 
 // ---------- settings ----------
@@ -735,7 +735,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
  if(d.le!==undefined){stStack.push('lab:'+d.le);drawSt();return}
  if(d.vw){const k=d.vw;if(cfg.views.includes(k))cfg.views=cfg.views.filter(x=>x!==k);else{if(cfg.views.length>=3){toast('3つまで選べます');return}cfg.views=[...cfg.views,k]}saveCfg();drawSt();render();return}
  if(d.lv){const was=hidden.includes(d.lv),nm=(labels.find(l=>l.id===d.lv)||{}).name;hidden=was?hidden.filter(x=>x!==d.lv):[...hidden,d.lv];ls.set('hidden',hidden);drawSt();render();toast(`「${nm}」の予定を${was?'表示':'非表示に'}しました`);return}
- if(d.del!==undefined){const l=labels[+d.del];if(!l||l.main)return;if(!await ask(`「${l.name}」を削除しますか？ このカレンダーの予定もすべて削除されます。`))return;
+ if(d.del!==undefined){const l=labels[+d.del];if(!l||l.main)return;if(!await ask(`「${l.name}」を削除すると、このカレンダーの予定もすべて削除されます。`,'','カレンダーの削除'))return;
   try{await api('/calendars/'+E(l.id),{method:'DELETE'});await loadLabels();drawSt();loaded='';await loadEvents(true);toast('削除しました')}catch(e){if(e.message!=='auth')toast('削除できませんでした')}return}
  if(d.pc){const n=$('#lbN').value;stDraftColor=d.pc;drawSt();$('#lbN').value=n;return}
  if(d.set){const v=d.val;if(d.set==='theme'){theme=v;ls.set('theme',theme)}else{cfg[d.set]=['fs','week','step'].includes(d.set)?+v:v;saveCfg()}if(d.set==='week'){loaded=''}drawSt();render();if(d.set==='week')loadEvents();return}
@@ -744,7 +744,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
  if(t.id==='ckDel'){ls.set('ckey','');toast('キーを削除しました');drawSt();return}
  if(t.id==='gkDel'){ls.set('gkey','');ls.set('gmodel','');toast('キーを削除しました');drawSt();return}
  if(t.id==='logout'){try{tok&&fetch('https://oauth2.googleapis.com/revoke?token='+E(tok.t),{method:'POST',mode:'no-cors'})}catch(e){}tok=null;ls.set('tok',null);ls.set('was',0);ls.set('hint','');ls.set('cLab',null);ls.set('cEv',null);ls.set('cTd',null);evs=[];labels=[];$('#st').classList.remove('on');cover('login','ログアウトしました。');render();return}
- if(t.id==='lbDel'){const l=labels[stEdit.i];if(!await ask(`「${l.name}」を削除しますか？ このカレンダーの予定もすべて削除されます。`))return;
+ if(t.id==='lbDel'){const l=labels[stEdit.i];if(!await ask(`「${l.name}」を削除すると、このカレンダーの予定もすべて削除されます。`,'','カレンダーの削除'))return;
   try{await api('/calendars/'+E(l.id),{method:'DELETE'});await loadLabels();stStack.pop();drawSt();loaded='';await loadEvents(true);toast('削除しました')}catch(e){if(e.message!=='auth')toast('削除できませんでした')}return}
  if(t.id==='passTg'){if(cfg.pass){cfg.pass='';saveCfg();drawSt();toast('パスコードロックをオフにしました')}else openLock('set');return}
  if(t.id==='passCh'){openLock('set');return}
@@ -776,13 +776,14 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
  $('#items').addEventListener('pointerup',end);$('#items').addEventListener('pointercancel',end);
  $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');if(it&&(it.dataset.swiped||it===open)){e.stopPropagation();e.preventDefault();if(!it.dataset.swiped)close();return}
   const x=e.target.closest('[data-xe]');if(!x)return;e.stopPropagation();const ev=evs.find(v=>v.id===x.dataset.xe);if(!ev)return;open=null;
+  if(!await ask(`「${ev.title.replace(/^〆 /,'')}」を削除してもよろしいですか？`,'',ev.isTask?'ToDoの削除':'予定の削除')){renderSheet();return}
   const row=x.closest('.swr');row.style.opacity='.4';
   if(ev.isTask){const i=td.tasks.findIndex(t=>t.id===ev.task);try{await tapi('/lists/'+E(td.list)+'/tasks/'+E(ev.task),{method:'DELETE'});if(i>=0)td.tasks.splice(i,1);refreshTaskEvs();toast(`「${ev.title.replace(/^〆 /,'')}」を削除しました`)}catch(err){row.style.opacity='';if(err.message!=='auth')toast('削除できませんでした')}return}
   try{await api('/calendars/'+E(ev.cal)+'/events/'+E(ev.id),{method:'DELETE'});evs=evs.filter(v=>v.id!==ev.id);render();toast(`「${ev.title}」を削除しました`);loadEvents(true)}catch(err){row.style.opacity='';if(err.message!=='auth')toast('削除できませんでした')}},true);
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.13-a';
+const APPV='2026.12.13-b';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
