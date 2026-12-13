@@ -783,7 +783,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.13-b';
+const APPV='2026.12.13-c';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[];
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -828,12 +828,16 @@ function photoPrompt(){const t=new Date();return `この画像（シフト表・
 休み・空欄の日は含めないでください。
 画像の上から下まで（左から右まで）すべて確認し、予定がある日をひとつ残らず取り出してください。最初の1件だけで終わらせず、写っている予定の数だけ項目を作ってください。
 画像がカレンダーアプリの月表示のスクリーンショットの場合は、上部の「2026.12」のような表示から年と月を判断し、各マスの日付と、そのマスの中にあるすべての予定（色の帯の文字・時刻だけの文字）を1件ずつ、漏れなくすべて取り出してください。薄い灰色の日付は前月・翌月の日付です。1日に複数の予定があれば、それぞれ別の項目にしてください。`}
-async function gemini(b64){const key=ls.get('gkey',''),prompt=photoPrompt();let model=await gmodel(key),tries=0,lite=false;
+async function gemini(b64){const key=ls.get('gkey',''),prompt=photoPrompt();let model=await gmodel(key),tries=0,lite=false,busy503=0;
  const body={contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0,maxOutputTokens:16384,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{dates_in_image:{type:'ARRAY',items:{type:'STRING'},description:'画像に写っている予定のある日付をすべて、上から順に'},total:{type:'INTEGER',description:'予定の件数'},events:{type:'ARRAY',items:{type:'OBJECT',properties:{date:{type:'STRING'},title:{type:'STRING'},start:{type:'STRING',description:'開始時刻 HH:MM'},end:{type:'STRING',description:'終了時刻 HH:MM'},label:{type:'STRING'}},required:['date','title'],propertyOrdering:['date','title','start','end','label']}}},required:['dates_in_image','total','events'],propertyOrdering:['dates_in_image','total','events']}}};
  let think=true;
  while(true){tries++;const gc=body.generationConfig;delete gc.thinkingConfig;if(think)gc.thinkingConfig=/gemini-2\./.test(model)?{thinkingBudget:0}:{thinkingLevel:'low'};
  const r=await netFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
+ if(r.status===503||r.status===500||r.status===502||r.status===504){busy503++;const w=()=>document.querySelector('.pwait');
+  if(busy503<=2){const wait=busy503*4;for(let s=wait;s>0;s--){if(w())w().lastChild.textContent=`Geminiが混み合っています。${s}秒後にもう一度試します…`;await new Promise(o=>setTimeout(o,1000))}continue}
+  if(!lite){const lm=await gliteModel(key);if(lm&&lm!==model){model=lm;lite=true;busy503=1;if(w())w().lastChild.textContent='混み合っているので、別のモデルで読み取っています…';continue}}
+  throw new Error('Googleのサーバー（Gemini）が混み合っています。少し時間をおいて「もう一度読み取る」を押してください。急ぐときは設定で読み取りをClaudeに切り替えることもできます')}
  if(r.status===429){const msg=JSON.stringify(j.error||{});const daily=/PerDay|per_day|daily|per day/i.test(msg);
   const rd=(j.error?.details||[]).find(d=>d.retryDelay)?.retryDelay;const wait=Math.ceil(parseFloat(rd)||20);
   if(!daily&&tries<=2&&wait<=65){for(let s=wait;s>0;s--){const w=document.querySelector('.pwait');if(w)w.lastChild.textContent=`混み合っています。${s}秒後にもう一度試します…`;await new Promise(o=>setTimeout(o,1000))}continue}
