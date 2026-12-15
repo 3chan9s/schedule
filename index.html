@@ -121,7 +121,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .mpys button{flex:none;height:30px;padding:0 13px;border-radius:15px;background:var(--dim);font-size:14px;font-weight:600;color:var(--mute)}.mpys button.on{background:var(--theme);color:#fff}.mpys button.now:not(.on){color:var(--theme)}
 .mpms{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:0 12px 10px;border-bottom:1px solid var(--line)}
 .mpms button{height:32px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--ink)}#mp.mo .mpcal,#mp.mo .mpf{display:none}#mp.mo .mpc{padding:14px 0 12px}#mp.mo .mpys{padding-bottom:12px}
-#mp.mo .mpms{grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 14px 2px;border-bottom:0;border-top:1px solid var(--line)}#mp.mo .mpms button{height:50px;border-radius:12px;font-size:16px;background:var(--dim)}#mp.mo .mpms button.on{background:var(--theme);color:#fff}#mp.mo .mpms button.now:not(.on){color:var(--theme);box-shadow:inset 0 0 0 1.5px var(--theme)}
+#mp.mo .mpms{grid-template-columns:repeat(6,1fr);gap:6px;padding:12px 14px 2px;border-bottom:0;border-top:1px solid var(--line)}#mp.mo .mpms button{height:50px;border-radius:12px;font-size:15px;background:var(--dim)}#mp.mo .mpms button.past:not(.on){opacity:.42}.mpys button.past:not(.on){opacity:.5}#mp.mo .mpms button.on{background:var(--theme);color:#fff}#mp.mo .mpms button.now:not(.on){color:var(--theme);box-shadow:inset 0 0 0 1.5px var(--theme)}
 .mpms button.on{background:var(--theme);color:#fff}
 .mpcal{padding:8px 10px 4px}.mpw,.mpd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.mpw span{font-size:11px;color:var(--mute);padding-bottom:4px}.mpw .s0{color:var(--sun)}.mpw .s6{color:var(--sat)}
 .mpd button{height:38px;display:grid;place-items:center;font-size:15px;font-weight:500;border-radius:50%;width:38px;margin:1px auto}.mpd .d0{color:var(--sun)}.mpd .d6{color:var(--sat)}.mpd .out{opacity:.3}.mpd .now{color:var(--theme);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--theme)}.mpd .on{background:var(--theme);color:#fff!important;box-shadow:none}
@@ -844,7 +844,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.15-c';
+const APPV='2026.12.15-d';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[],prHint='';
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -1021,10 +1021,10 @@ function slideMonth(k){if(sliding)return;const t=document.querySelector('.mtrack
  setTimeout(()=>{sliding=false;cur=new Date(cur.getFullYear(),cur.getMonth()+k,1);if($('#sheet').classList.contains('on'))closeSheet();else render();loadEvents()},270)}
 function step(k){if(view==='todo')return;if(view==='month'){slideMonth(k);return}sel=addD(sel,k*VN());render();loadEvents()}
 let mpY=0,mpM=0,mpDay='',mpField='';
-const drawYears=()=>{const ty=new Date().getFullYear();let ys='';for(let y=ty-30;y<=ty+30;y++)ys+=`<button data-my="${y}" class="${y===mpY?'on':''}${y===ty?' now':''}">${y}</button>`;$('#mpYs').innerHTML=ys};
+const drawYears=()=>{const ty=new Date().getFullYear();let ys='';for(let y=ty-30;y<=ty+30;y++)ys+=`<button data-my="${y}" class="${y===mpY?'on':''}${y===ty?' now':''}${y<ty?' past':''}">${y}</button>`;$('#mpYs').innerHTML=ys};
 const markYears=()=>document.querySelectorAll('#mpYs [data-my]').forEach(b=>b.classList.toggle('on',+b.dataset.my===mpY));
 const drawMp=()=>{const t=new Date();markYears();
- {const tn=new Date();$('#mpMs').innerHTML=Array.from({length:12},(_,i)=>`<button data-mm="${i}" class="${(mpField||!$('#mp').classList.contains('mo')?i===mpM:(mpY===(view==='month'?cur:pd(vStart())).getFullYear()&&i===(view==='month'?cur:pd(vStart())).getMonth()))?'on':''}${mpY===tn.getFullYear()&&i===tn.getMonth()?' now':''}">${i+1}月</button>`).join('')}
+ {const tn=new Date();$('#mpMs').innerHTML=Array.from({length:12},(_,i)=>`<button data-mm="${i}" class="${(mpField||!$('#mp').classList.contains('mo')?i===mpM:(mpY===(view==='month'?cur:pd(vStart())).getFullYear()&&i===(view==='month'?cur:pd(vStart())).getMonth()))?'on':''}${mpY===tn.getFullYear()&&i===tn.getMonth()?' now':''}${mpY*12+i<tn.getFullYear()*12+tn.getMonth()?' past':''}">${i+1}月</button>`).join('')}
  const wo=[0,1,2,3,4,5,6].map(i=>(i+cfg.week)%7);$('#mpW').innerHTML=wo.map(i=>`<span class="s${i}">${WD[i]}</span>`).join('');
  const s=gStart(new Date(mpY,mpM,1));let r='';for(let i=0;i<42;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i);if(i===35&&d.getMonth()!==mpM)break;const ds=ymd(d);
   r+=`<button data-md="${ds}" class="d${d.getDay()}${hol[ds]?' d0':''}${d.getMonth()!==mpM?' out':''}${ds===ymd(t)?' now':''}${ds===mpDay?' on':''}">${d.getDate()}</button>`}
