@@ -324,10 +324,10 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
    <div class="row"><span class="rl">終了</span><span class="dt"><input type="hidden" id="fD2"><input type="hidden" id="fE" value="11:00"><button type="button" class="dtb" id="bD2" data-pk="fD2" aria-label="終了日"></button><button type="button" class="dtb" id="bE" data-pk="fE" aria-label="終了時刻"></button></span></div>
   </div>
   <div class="grp">
-   <div class="row"><textarea id="fM" rows="3" placeholder="メモ" aria-label="メモ"></textarea></div>
-   <div class="row"><span class="rl">持ち物</span><input type="text" id="fB" class="rin" placeholder="例：エプロン、財布" autocomplete="off" aria-label="持ち物"></div>
    <div class="row"><span class="rl">場所</span><input type="text" id="fL" class="rin" placeholder="例：渋谷駅" autocomplete="off" aria-label="場所"></div>
+   <div class="row"><span class="rl">持ち物</span><input type="text" id="fB" class="rin" placeholder="例：エプロン、財布" autocomplete="off" aria-label="持ち物"></div>
    <div class="row"><span class="rl">URL</span><input type="url" id="fU" class="rin" placeholder="https://" autocomplete="off" autocapitalize="off" aria-label="URL"></div>
+   <div class="row"><textarea id="fM" rows="3" placeholder="メモ" aria-label="メモ"></textarea></div>
    <div class="row"><span class="rl">くり返し</span><select id="fR" aria-label="くり返し"><option value="">しない</option><option value="WEEKLY">毎週</option><option value="MONTHLY">毎月</option><option value="YEARLY">毎年</option></select></div>
   </div>
   <div class="grp"><button class="srow center" id="photo" type="button" style="gap:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg>写真から予定を追加</button><input type="file" id="pfile" accept="image/*" multiple hidden></div>
@@ -830,7 +830,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
 function openDv(e){const L=lab(e.cal),d=pd(e.date);$('#dvD').style.background=ecol(e);$('#dvT').textContent=e.title;
  const ds=x=>{const y=pd(x);return`${y.getMonth()+1}/${y.getDate()}（${WD[y.getDay()]}）`};let w=ds(e.date);if(e.endDate&&e.endDate!==e.date)w+=' 〜 '+ds(e.endDate);w+=e.allDay?'　終日':`　${e.start}〜${e.end}`;$('#dvW').textContent=w+'　'+L.name;
  const sec=(t,html)=>`<div class="dvs">${t}</div><div class="dvv">${html}</div>`;let b='';
- if((e.memo||'').trim())b+=sec('メモ',linkify(esc(e.memo.trim())));if(e.bring)b+=sec('持ち物',esc(e.bring));if(e.loc)b+=sec('場所',`<a href="https://maps.apple.com/?q=${encodeURIComponent(e.loc)}" target="_blank" rel="noopener">${esc(e.loc)}</a>`);if(e.url)b+=sec('URL',`<a href="${esc(/^https?:/i.test(e.url)?e.url:'https://'+e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a>`);
+ if(e.loc)b+=sec('場所',`<a href="https://maps.apple.com/?q=${encodeURIComponent(e.loc)}" target="_blank" rel="noopener">${esc(e.loc)}</a>`);if(e.bring)b+=sec('持ち物',esc(e.bring));if(e.url)b+=sec('URL',`<a href="${esc(/^https?:/i.test(e.url)?e.url:'https://'+e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a>`);if((e.memo||'').trim())b+=sec('メモ',linkify(esc(e.memo.trim())));
  $('#dvB').innerHTML=b;$('.dvc').style.setProperty('--theme',L.color);$('#dv').classList.add('on')}
 $('#dvX').onclick=()=>$('#dv').classList.remove('on');$('#dv').addEventListener('click',e=>{if(e.target===$('#dv'))$('#dv').classList.remove('on')});
 $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');if(it&&(it.dataset.swiped||it===open)){e.stopPropagation();e.preventDefault();if(!it.dataset.swiped)close();return}
@@ -842,7 +842,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.14-m';
+const APPV='2026.12.15-a';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[],prHint='';
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -1022,7 +1022,7 @@ let mpY=0,mpM=0,mpDay='',mpField='';
 const drawYears=()=>{const ty=new Date().getFullYear();let ys='';for(let y=ty-30;y<=ty+30;y++)ys+=`<button data-my="${y}" class="${y===mpY?'on':''}${y===ty?' now':''}">${y}</button>`;$('#mpYs').innerHTML=ys};
 const markYears=()=>document.querySelectorAll('#mpYs [data-my]').forEach(b=>b.classList.toggle('on',+b.dataset.my===mpY));
 const drawMp=()=>{const t=new Date();markYears();
- {const tn=new Date();$('#mpMs').innerHTML=Array.from({length:12},(_,i)=>`<button data-mm="${i}" class="${i===mpM?'on':''}${mpY===tn.getFullYear()&&i===tn.getMonth()?' now':''}">${i+1}月</button>`).join('')}
+ {const tn=new Date();$('#mpMs').innerHTML=Array.from({length:12},(_,i)=>`<button data-mm="${i}" class="${(mpField||!$('#mp').classList.contains('mo')?i===mpM:(mpY===(view==='month'?cur:pd(vStart())).getFullYear()&&i===(view==='month'?cur:pd(vStart())).getMonth()))?'on':''}${mpY===tn.getFullYear()&&i===tn.getMonth()?' now':''}">${i+1}月</button>`).join('')}
  const wo=[0,1,2,3,4,5,6].map(i=>(i+cfg.week)%7);$('#mpW').innerHTML=wo.map(i=>`<span class="s${i}">${WD[i]}</span>`).join('');
  const s=gStart(new Date(mpY,mpM,1));let r='';for(let i=0;i<42;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i);if(i===35&&d.getMonth()!==mpM)break;const ds=ymd(d);
   r+=`<button data-md="${ds}" class="d${d.getDay()}${hol[ds]?' d0':''}${d.getMonth()!==mpM?' out':''}${ds===ymd(t)?' now':''}${ds===mpDay?' on':''}">${d.getDate()}</button>`}
