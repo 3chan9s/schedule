@@ -602,14 +602,18 @@ function vStart(){const V=VIEWS[view];if(!V||!V.wk)return sel;const d=pd(sel);d.
 function drawDock(){if(view!=='month'&&view!=='todo'&&!cfg.views.includes(view)){view='month';const d=pd(sel);cur=new Date(d.getFullYear(),d.getMonth(),1);setTimeout(()=>{render();loadEvents()},0)}const vs=['month',...Object.keys(VIEWS).filter(k=>cfg.views.includes(k)),'todo'];$('#seg').innerHTML=vs.map(k=>`<button data-v="${k}" aria-pressed="${k===view}">${k==='month'?'月':k==='todo'?'ToDo':VIEWS[k].t}</button>`).join('');['#prev','#next','#tdy'].forEach(x=>{const b=$(x);if(b)b.style.visibility=view==='todo'?'hidden':''})}
 const gStart=c=>{const s=new Date(c);s.setDate(1-((c.getDay()-cfg.week+7)%7));return s};
 function range(){if(view==='todo')return[sel,addD(sel,1)];if(view==='month'){const s=gStart(new Date(cur.getFullYear(),cur.getMonth()-1,1)),e=gStart(new Date(cur.getFullYear(),cur.getMonth()+1,1));e.setDate(e.getDate()+42);return[ymd(s),ymd(e)]}const s0=vStart();return[s0,addD(s0,VN())]}
+const evCache=new Map();
 async function loadEvents(force){
+ if(view==='todo')return;
  const[a,b]=range(),key=a+b+labels.length;if(!force&&key===loaded)return;
+ if(key!==loaded&&evCache.has(key)){evs=evCache.get(key).concat(taskEvs());loaded=key;render()}
  $('#ld').classList.add('on');
  try{
   const tmin=pd(a).toISOString(),tmax=pd(b).toISOString(),all=[];
   await Promise.all(labels.map(async l=>{let pt='';do{const j=await api('/calendars/'+E(l.id)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true,maxResults:250,fields:'items(id,status,summary,description,location,start,end,recurringEventId,created,extendedProperties),nextPageToken',...(pt?{pageToken:pt}:{})}));
    for(const e of j.items||[]){if(e.status==='cancelled')continue;all.push(norm(e,l))}pt=j.nextPageToken||''}while(pt)}));
   if(/予定を読み込めませんでした/.test($('#note').textContent))note('');ls.set('cEv',all.filter(e=>!e.task));
+  {const keep=all.filter(e=>!e.task);evCache.delete(key);evCache.set(key,keep);while(evCache.size>12)evCache.delete(evCache.keys().next().value);if(range().join('')+labels.length!==key&&view!=='todo'){ $('#ld').classList.remove('on');return}}
   evs=all.filter(e=>!e.task).concat(taskEvs());loaded=key;if(all.some(e=>e.task))tdCleanup();if(!td.loaded&&!td.busy)loadTodo().then(()=>tdCleanup());
   hol={};api('/calendars/'+E(HOLCAL)+'/events'+q({timeMin:tmin,timeMax:tmax,singleEvents:true})).then(j=>{for(const e of j.items||[])if(e.start?.date&&/元日|成人の日|建国記念|天皇誕生日|春分の日|昭和の日|憲法記念日|みどりの日|こどもの日|海の日|山の日|敬老の日|秋分の日|スポーツの日|体育の日|文化の日|勤労感謝の日|振替休日|国民の休日|即位|大喪|結婚の儀/.test(e.summary||''))hol[e.start.date]=e.summary;render()}).catch(()=>{});
  }catch(e){if(e.message!=='auth')note(/load failed|failed to fetch|network/i.test(e.message)?'通信できなかったため、予定を読み込めませんでした。タップでもう一度読み込みます。':'予定を読み込めませんでした（タップでもう一度）：'+e.message)}
@@ -845,7 +849,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.16-b';
+const APPV='2026.12.16-c';
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
