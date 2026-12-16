@@ -844,7 +844,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.15-d';
+const APPV='2026.12.16-a';
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
 let prItems=[],prRaw=[],prFiles=[],prHint='';
 function parseList(txt){let v=null;try{v=JSON.parse(txt)}catch(e){const mo=txt.match(/\{[\s\S]*\}/);if(mo)try{v=JSON.parse(mo[0])}catch(_){}}if(!v){const m=txt.match(/\[[\s\S]*\]/);if(m)try{v=JSON.parse(m[0])}catch(_){}
@@ -859,16 +859,16 @@ function showPrep(){$('#pr').classList.add('on');$('#prOk').textContent='追加'
  $('#prBody').innerHTML=`<div class="prthumbs">${prFiles.map(f=>`<img src="${URL.createObjectURL(f)}" alt="">`).join('')}</div>
  <div class="gh">補足（なくてもOK）</div><div class="grp"><div class="row prhrow"><textarea id="prHintT" rows="4" placeholder="例：「みた」の行だけ読み取って／時刻はすべて午後／2027年の表です／〇〇はバイトのラベルにして">${esc(prHint)}</textarea>${hs.length?`<button class="prhb" id="prHb" aria-label="補足の履歴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>履歴</span></button>`:''}</div></div>
  <div class="grp" style="margin-top:18px"><button class="srow center" id="prGo" style="font-weight:600">読み取る</button></div>`}
-const prStart=()=>{prHint=($('#prHintT')?.value||'').trim();if(prHint){ls.set('prHint',prHint);ls.set('prHints',[prHint,...prHist().filter(x=>x!==prHint)].slice(0,3))}prAppend=false;prItems=[];readPhotos(prFiles)};
+const prStart=()=>{document.activeElement?.blur?.();setTimeout(unscroll,450);prHint=($('#prHintT')?.value||'').trim();if(prHint){ls.set('prHint',prHint);ls.set('prHints',[prHint,...prHist().filter(x=>x!==prHint)].slice(0,3))}prAppend=false;prItems=[];readPhotos(prFiles)};
 async function readPhotos(fs){if(!prAppend)prRaw=[];$('#prOk').textContent='追加';const keep=prAppend?prItems:[];prAppend=false;
  const def=(editing?null:form.cal)||(labels.find(l=>!l.main)||labels[0]||{}).id;
  $('#pr').classList.add('on');$('#prOk').disabled=true;const found=[];let err='';
  let done=0;const waitMsg=()=>`<div class="pwait"><div class="spin" style="position:static;display:block;margin:0 auto 14px"></div>写真を読み取っています…${fs.length>1?`（${done}/${fs.length}枚 完了）`:''}</div>`;$('#prBody').innerHTML=waitMsg();
- const one=async f=>{try{const b64=await shrink(f);const list=cfg.ai==='claude'?await claudeRead(b64):await gemini(b64);
+ const one=async f=>{const grp=Array.isArray(f)?f:[f];try{const b64s=await Promise.all(grp.map(shrink));const list=cfg.ai==='claude'?await claudeRead(b64s[0]):await gemini(b64s);
    found.push(...list.map(x=>({...x,date:normDate(x.date)})).filter(x=>x.date&&(x.title||'').trim()).map(x=>({on:true,allDay:true,date:x.date,title:x.title.trim(),start:normTime(String(x.start||'').split(/[-~〜–]/)[0]),end:normTime(x.end||String(x.start||'').split(/[-~〜–]/)[1]),cal:(labels.find(l=>x.label&&l.name===x.label)||{}).id||def})))}
   catch(e){err=/load failed|failed to fetch|network/i.test(e.message)?'通信に失敗しました。電波の良い場所でもう一度試してください':e.message}
-  done++;const w=document.querySelector('.pwait');if(w&&fs.length>1&&!/混み合|つないで|軽いモデル/.test(w.lastChild.textContent))w.lastChild.textContent=`写真を読み取っています…（${done}/${fs.length}枚 完了）`};
- const q2=[...fs];await Promise.all([0,1,2].map(async()=>{while(q2.length){await one(q2.shift())}}));
+  done+=grp.length;const w=document.querySelector('.pwait');if(w&&fs.length>1&&!/混み合|つないで|軽いモデル/.test(w.lastChild.textContent))w.lastChild.textContent=`写真を読み取っています…（${done}/${fs.length}枚 完了）`};
+ const q2=cfg.ai==='claude'?[...fs]:Array.from({length:Math.ceil(fs.length/4)},(_,i)=>fs.slice(i*4,i*4+4));await Promise.all((cfg.ai==='claude'?[0,1,2]:[0,1]).map(async()=>{while(q2.length){await one(q2.shift())}}));
  const seen=new Set(keep.map(x=>x.date+'|'+x.title));prItems=[...keep,...found.filter(x=>{const k=x.date+'|'+x.title;if(seen.has(k))return false;seen.add(k);return true})].sort((a,b)=>a.date.localeCompare(b.date));
  if(!prItems.length){$('#prBody').innerHTML=`<div class="pwait">${err?'読み取れませんでした。<br>'+esc(err):'予定が見つかりませんでした。<br>文字がはっきり写った写真で試してください。'}</div><div class="grp"><button class="srow center" id="prRetry">もう一度読み取る</button><button class="srow center" id="prMore">別の写真を選ぶ</button></div>${prRaw.length?`<details style="padding:16px"><summary style="color:var(--mute);font-size:13px">AIの返答を見る</summary><pre style="white-space:pre-wrap;font-size:11px;color:var(--mute)">${esc(prRaw.join('\n\n'))}</pre></details>`:''}`;return}
  if(prOne){prItems.forEach(x=>{x.cal=prOne.cal;x.on=false;x.dup=false});const pk=prItems.find(x=>x.date===prOne.date)||prItems[0];if(pk)pk.on=true}else await markDup();drawPr();if(err)toast('一部の写真を読み取れませんでした：'+err)}
@@ -896,8 +896,8 @@ function photoPrompt(){const t=new Date();return (prHint?`【使う人からの�
 休み・空欄の日は含めないでください。
 画像の上から下まで（左から右まで）すべて確認し、予定がある日をひとつ残らず取り出してください。最初の1件だけで終わらせず、写っている予定の数だけ項目を作ってください。
 画像がカレンダーアプリの月表示のスクリーンショットの場合は、上部の「2026.12」のような表示から年と月を判断し、各マスの日付と、そのマスの中にあるすべての予定（色の帯の文字・時刻だけの文字）を1件ずつ、漏れなくすべて取り出してください。薄い灰色の日付は前月・翌月の日付です。1日に複数の予定があれば、それぞれ別の項目にしてください。`}
-async function gemini(b64){const key=ls.get('gkey',''),prompt=photoPrompt();let model=await gmodel(key),tries=0,lite=false,busy503=0;
- const body={contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0,maxOutputTokens:16384,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{dates_in_image:{type:'ARRAY',items:{type:'STRING'},description:'画像に写っている予定のある日付をすべて、上から順に'},total:{type:'INTEGER',description:'予定の件数'},events:{type:'ARRAY',items:{type:'OBJECT',properties:{date:{type:'STRING'},title:{type:'STRING'},start:{type:'STRING',description:'開始時刻 HH:MM'},end:{type:'STRING',description:'終了時刻 HH:MM'},label:{type:'STRING'}},required:['date','title'],propertyOrdering:['date','title','start','end','label']}}},required:['dates_in_image','total','events'],propertyOrdering:['dates_in_image','total','events']}}};
+async function gemini(b64s){if(!Array.isArray(b64s))b64s=[b64s];const key=ls.get('gkey',''),prompt=photoPrompt()+(b64s.length>1?`\n\n※画像は${b64s.length}枚あります。同じ表の続きや重なった部分が写っていることがあるので、同じ日付・同じ内容の予定は1つにまとめてください。`:'');let model=await gmodel(key),tries=0,lite=false,busy503=0;
+ const body={contents:[{parts:[{text:prompt},...b64s.map(d=>({inline_data:{mime_type:'image/jpeg',data:d}}))]}],generationConfig:{temperature:0,maxOutputTokens:16384,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{dates_in_image:{type:'ARRAY',items:{type:'STRING'},description:'画像に写っている予定のある日付をすべて、上から順に'},total:{type:'INTEGER',description:'予定の件数'},events:{type:'ARRAY',items:{type:'OBJECT',properties:{date:{type:'STRING'},title:{type:'STRING'},start:{type:'STRING',description:'開始時刻 HH:MM'},end:{type:'STRING',description:'終了時刻 HH:MM'},label:{type:'STRING'}},required:['date','title'],propertyOrdering:['date','title','start','end','label']}}},required:['dates_in_image','total','events'],propertyOrdering:['dates_in_image','total','events']}}};
  let think=true;
  while(true){tries++;{const w=document.querySelector('.pwait');if(w&&tries>1)w.lastChild.textContent=`${lite?'軽いモデルで':''}もう一度読み取っています…（${tries}回目）`}const gc=body.generationConfig;delete gc.thinkingConfig;if(think)gc.thinkingConfig=/gemini-2\./.test(model)?{thinkingBudget:0}:{thinkingLevel:'low'};
  const ctl=new AbortController(),tmo=setTimeout(()=>ctl.abort(),60000);
@@ -909,7 +909,8 @@ async function gemini(b64){const key=ls.get('gkey',''),prompt=photoPrompt();let 
   throw new Error('Googleのサーバー（Gemini）が混み合っています。少し時間をおいて「もう一度読み取る」を押してください。急ぐときは設定で読み取りをClaudeに切り替えることもできます')}
  if(r.status===429){const msg=JSON.stringify(j.error||{});const daily=/PerDay|per_day|daily|per day/i.test(msg);
   const rd=(j.error?.details||[]).find(d=>d.retryDelay)?.retryDelay;const wait=Math.ceil(parseFloat(rd)||20);
-  if(!daily&&tries<=2&&wait<=65){for(let s=wait;s>0;s--){const w=document.querySelector('.pwait');if(w)w.lastChild.textContent=`混み合っています。${s}秒後にもう一度試します…`;await new Promise(o=>setTimeout(o,1000))}continue}
+  if(!daily&&!lite){const lm=await gliteModel(key);if(lm&&lm!==model){model=lm;lite=true;const w=document.querySelector('.pwait');if(w)w.lastChild.textContent='1分あたりの回数の上限に達したので、軽いモデルで読み取っています…';continue}}
+  if(!daily&&tries<=3&&wait<=65){for(let s=wait;s>0;s--){const w=document.querySelector('.pwait');if(w)w.lastChild.textContent=`1分あたりの回数の上限に達しました。${s}秒後にもう一度試します…`;await new Promise(o=>setTimeout(o,1000))}continue}
   if(!lite){const lm=await gliteModel(key);if(lm&&lm!==model){model=lm;lite=true;const w=document.querySelector('.pwait');if(w)w.lastChild.textContent='上限に達したので、軽いモデルで読み取っています…';continue}}
   throw new Error(daily?'今日の無料枠を使い切りました。日本時間の17時ごろに回復します':'無料枠の上限に達しました。1分ほど待って試してください')}
  if(r.status===400&&think&&/thinking/i.test(JSON.stringify(j.error||{}))){think=false;continue}
@@ -966,7 +967,9 @@ $('#prOk').onclick=async()=>{if(prOne){const x=prItems.find(y=>y.on);if(!x)retur
   try{for(const e of list){if(e.isTask)continue;await api('/calendars/'+E(e.cal)+'/events/'+E(e.id),{method:'PATCH',body:JSON.stringify({extendedProperties:{private:{ko:String(e.ord)}}})})}}catch(err){if(err.message!=='auth')toast('並び順を保存できませんでした')}});
 })();
 // ---------- keep the focused field above the keyboard ----------
-(()=>{const vv=window.visualViewport;if(!vv)return;const setKb=()=>{const kb=Math.max(0,innerHeight-vv.height-vv.offsetTop);document.documentElement.style.setProperty('--kb',kb+'px')};vv.addEventListener('resize',setKb);vv.addEventListener('scroll',setKb);
+(()=>{const vv=window.visualViewport;if(!vv)return;const setKb=()=>{const kb=Math.max(0,innerHeight-vv.height-vv.offsetTop);document.documentElement.style.setProperty('--kb',kb+'px')};
+ document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement||!document.activeElement.matches('input,textarea')){document.documentElement.style.setProperty('--kb','0px');unscroll()}},400));
+ vv.addEventListener('resize',()=>{if(!document.activeElement||!document.activeElement.matches('input,textarea'))unscroll()});
  document.addEventListener('focusin',e=>{const el=e.target;if(!el.matches('input,textarea'))return;setTimeout(()=>{setKb();el.scrollIntoView({block:'center',behavior:'smooth'})},350)})})();
 // ---------- passcode ----------
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('koyomi:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -1106,7 +1109,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')['#ed','#st'].forEac
 ['#ed','#st'].forEach(s=>$(s).addEventListener('click',e=>{if(e.target===$(s))$(s).classList.remove('on')}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok&&labels.length){loaded='';loadEvents(true)}});
 
-const fit=()=>{const v=$('#main').clientHeight,r=document.documentElement;if(v>0)r.style.setProperty('--mh',v+'px');r.style.setProperty('--hh',document.querySelector('header').getBoundingClientRect().bottom+'px')};fit();const mro=new ResizeObserver(fit);mro.observe($('#main'));addEventListener('resize',fit);addEventListener('pageshow',fit);const unscroll=()=>{if(scrollY||document.documentElement.scrollTop||document.body.scrollTop){scrollTo(0,0);document.body.scrollTop=0}};addEventListener('focusout',()=>setTimeout(()=>{unscroll();fit()},80));addEventListener('scroll',unscroll);window.visualViewport?.addEventListener('resize',()=>{if(!document.activeElement?.matches('input,textarea,select'))unscroll();fit()});
+const fit=()=>{const v=$('#main').clientHeight,r=document.documentElement;if(v>0)r.style.setProperty('--mh',v+'px');r.style.setProperty('--hh',document.querySelector('header').getBoundingClientRect().bottom+'px')};fit();const mro=new ResizeObserver(fit);mro.observe($('#main'));addEventListener('resize',fit);addEventListener('pageshow',fit);const unscroll=()=>{if(document.activeElement&&document.activeElement.matches('input,textarea'))return;if(scrollY||document.documentElement.scrollTop||document.body.scrollTop){scrollTo(0,0);document.body.scrollTop=0}};addEventListener('focusout',()=>setTimeout(()=>{unscroll();fit()},80));addEventListener('scroll',unscroll);window.visualViewport?.addEventListener('resize',()=>{if(!document.activeElement?.matches('input,textarea,select'))unscroll();fit()});
 render();
 const back=takeHash();let triedSilent=false;try{triedSilent=sessionStorage.getItem('koyomi.silent')==='1'}catch(e){}
 if(!CLIENT_ID||CLIENT_ID.includes('ここに'))cover('setup','まだ準備中です。');
