@@ -46,7 +46,7 @@ header h1{margin:0;height:36px;line-height:36px;font-size:18px;font-weight:600;l
 .c{overflow:visible}
 .lb.sp{visibility:hidden}
 .lb.mb{position:relative;z-index:1;border-radius:0;margin-right:-2px;overflow:visible}
-.lb.mb:not(.s){margin-left:-1px}
+.lb.mb:not(.s){margin-left:-1px}.lb.mb.hd{z-index:2}
 .lb.mb.s{border-top-left-radius:3px;border-bottom-left-radius:3px}
 .lb.mb.e{border-top-right-radius:3px;border-bottom-right-radius:3px;margin-right:0}
 .lb.mb .mt{display:block;width:calc(var(--n) * 100% + (var(--n) - 1) * 2px);overflow:hidden;white-space:nowrap}
@@ -630,7 +630,7 @@ const cls=d=>{const ds=ymd(d);return' d'+d.getDay()+(hol[ds]?' hol':'')+(ds===ym
 const ecol=e=>e.color||lab(e.cal).color;
 function chip(e,full){const c=ecol(e);return`<span class="lb${e.allDay?'':' tm'}" style="background:${esc(c)};--lc:${esc(c)}">${esc((!e.allDay&&full?e.start+' ':'')+e.title)}</span>`}
 function seg(e,ds,ci,wds){const c=ecol(e),st=e.days[0]===ds,en=e.days[e.days.length-1]===ds,show=st||ci===0;let n=0;for(let k=ci;k<wds.length&&e.days.includes(wds[k]);k++)n++;
- return`<span class="lb mb${st?' s':''}${en?' e':''}${e.allDay?'':' tm'}" style="background:${esc(c)};--lc:${esc(c)};--n:${n}">${show?`<span class="mt">${esc(e.title)}</span>`:'&nbsp;'}</span>`}
+ return`<span class="lb mb${st?' s':''}${en?' e':''}${show?' hd':''}${e.allDay?'':' tm'}" style="background:${esc(c)};--lc:${esc(c)};--n:${n}">${show?`<span class="mt">${esc(e.title)}</span>`:'&nbsp;'}</span>`}
 function render(){
  document.documentElement.style.setProperty('--theme',theme);document.body.style.setProperty('--theme',theme);setSB();
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -849,7 +849,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.16-c';
+const APPV='2026.12.18-a';
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
