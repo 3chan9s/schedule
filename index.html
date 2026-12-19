@@ -281,6 +281,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 .tdb{flex:1;text-align:left;padding:0;min-width:0}.tdb b{display:block;font-weight:500;font-size:15px;overflow-wrap:anywhere}
 .tdb small{display:block;font-size:12px;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tdb small.od{color:var(--sun)}
 .tdr.dn .tdb b{color:var(--mute);text-decoration:line-through}
+.tdhw{display:flex;align-items:center;margin:14px 0 2px;border-bottom:1px solid var(--line)}.tdhw .tdh{margin:0;border-bottom:0;flex:1}.tdclr{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--theme)}.tdclr svg{width:22px;height:22px}.tdclr:active{opacity:.5}
 .tdh{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 2px;font-size:15px;font-weight:600;color:var(--ink);padding:10px 4px;border-bottom:1px solid var(--line)}.tdv{width:22px;height:22px;flex:none;color:var(--theme);transition:transform .2s;transform:rotate(90deg)}.tdh[aria-expanded=true] .tdv{transform:rotate(-90deg)}
 .tdmsg{padding:28px 12px;text-align:center;color:var(--mute);font-size:14px;line-height:1.7}.tdmsg .tdbtn{margin-top:12px;display:inline-block;height:42px;padding:0 18px;border-radius:12px;background:var(--theme);color:#fff;font-weight:600;line-height:42px;text-decoration:none}
 
@@ -527,7 +528,7 @@ function todoHtml(){
  const done=td.tasks.filter(t=>t.status==='completed'&&pass(t)).sort((a,b)=>String(b.completed||'').localeCompare(String(a.completed||'')));
  return`<div class="tdo">${td.lists.length>1?`<div class="tdl">${td.lists.map(l=>`<button data-tdl="${esc(l.id)}" aria-pressed="${l.id===td.list}">${esc(l.title)}</button>`).join('')}</div>`:''}
  ${bar}${open.length?open.map(row).join(''):`<div class="tdmsg" style="padding:18px 8px">${flt?'このラベルのやることはありません。':'やることはありません。'}</div>`}
- ${done.length?`<button class="tdh" data-tdd="1" aria-expanded="${td.showDone}"><svg class="tdv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>完了済み（${done.length}）</button>${td.showDone?done.map(row).join(''):''}`:''}</div>`}
+ ${done.length?`<div class="tdhw"><button class="tdh" data-tdd="1" aria-expanded="${td.showDone}"><svg class="tdv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>完了済み（${done.length}）</button><button class="tdclr" data-tdclr="1" aria-label="完了済みをすべて削除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>${td.showDone?done.map(row).join(''):''}`:''}</div>`}
 async function tdAdd(title){title=title.trim();if(!title||!td.list)return;
  const tmp={id:'tmp'+Date.now(),title,status:'needsAction'};td.tasks.unshift(tmp);render();
  try{const t=await tapi('/lists/'+E(td.list)+'/tasks',{method:'POST',body:JSON.stringify({title})});Object.assign(tmp,t)}catch(e){td.tasks=td.tasks.filter(x=>x!==tmp);toast('追加できませんでした')}render()}
@@ -604,13 +605,20 @@ async function saveTodo(){if(tdSaving)return;const title=$('#tdeTi').value.trim(
   toast('保存しました')}
  catch(e){if(e.message!=='auth')toast('保存できませんでした：'+e.message)}
  tdSaving=false;render()}
+async function clearDone(){const flt=ls.get('tdF',''),pass=t=>!flt||(flt==='-'?!tdLab(t):tdLab(t)===flt);
+ const list=td.tasks.filter(t=>t.status==='completed'&&pass(t));if(!list.length)return;
+ if(!await ask(`完了済みのToDo ${list.length}件をすべて削除してもよろしいですか？`,'','完了済みの削除'))return;
+ const ids=new Set(list.map(t=>t.id));td.tasks=td.tasks.filter(t=>!ids.has(t.id));refreshTaskEvs();render();
+ let ng=0;await Promise.all(list.map(async t=>{try{await tapi('/lists/'+E(td.list)+'/tasks/'+E(t.id),{method:'DELETE'})}catch(e){ng++;td.tasks.push(t);return}
+  try{const l=await tdFindEv(t.id);if(l){await api('/calendars/'+E(l.cal)+'/events/'+E(l.id),{method:'DELETE'});tdMapSet(t.id,null)}}catch(e){}}));
+ refreshTaskEvs();render();toast(ng?`${list.length-ng}件削除しました（${ng}件は削除できませんでした）`:`完了済み${list.length}件を削除しました`)}
 async function delTodo(){const t=td.edit;if(!t||!await ask(`「${t.title}」を削除してもよろしいですか？`,'','ToDoの削除'))return;const link=tf.link;await slideDown($('#tde'));td.edit=null;const i=td.tasks.indexOf(t);td.tasks.splice(i,1);refreshTaskEvs();
  try{await tapi('/lists/'+E(td.list)+'/tasks/'+E(t.id),{method:'DELETE'});
   const l=link||await tdFindEv(t.id).catch(()=>null);if(l){await api('/calendars/'+E(l.cal)+'/events/'+E(l.id),{method:'DELETE'}).catch(()=>{});tdMapSet(t.id,null);loaded='';loadEvents(true).catch(()=>{})}
   toast('削除しました')}catch(e){td.tasks.splice(i,0,t);refreshTaskEvs();toast('削除できませんでした')}}
 document.addEventListener('submit',e=>{if(e.target.id==='tdAdd'){e.preventDefault();const i=$('#tdIn');const v=i.value;i.value='';tdAdd(v).then(()=>{const n=$('#tdIn');if(n)n.focus()})}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.tdc){tdToggle(d.tdc)}else if(d.tde){openTodo(td.tasks.find(x=>x.id===d.tde))}else if(d.tdl){td.list=d.tdl;ls.set('tdList',td.list);td.loaded=false;loadTodo()}else if(d.tdd){td.showDone=!td.showDone;render()}else if(d.tdf){ls.set('tdF',d.tdf==='*'?'':d.tdf);render()}else if(d.tds){ls.set('tdS',ls.get('tdS','due')==='due'?'add':'due');render()}else if(d.tdauth){login(false)}else if(d.tdre){td.loaded=false;loadTodo()}});
+ if(d.tdc){tdToggle(d.tdc)}else if(d.tde){openTodo(td.tasks.find(x=>x.id===d.tde))}else if(d.tdl){td.list=d.tdl;ls.set('tdList',td.list);td.loaded=false;loadTodo()}else if(d.tdd){td.showDone=!td.showDone;render()}else if(d.tdclr){clearDone()}else if(d.tdf){ls.set('tdF',d.tdf==='*'?'':d.tdf);render()}else if(d.tds){ls.set('tdS',ls.get('tdS','due')==='due'?'add':'due');render()}else if(d.tdauth){login(false)}else if(d.tdre){td.loaded=false;loadTodo()}});
 
 function vStart(){const V=VIEWS[view];if(!V||!V.wk)return sel;const d=pd(sel);d.setDate(d.getDate()-((d.getDay()-cfg.week+7)%7));return ymd(d)}
 function drawDock(){if(view!=='month'&&view!=='todo'&&!cfg.views.includes(view)){view='month';const d=pd(sel);cur=new Date(d.getFullYear(),d.getMonth(),1);setTimeout(()=>{render();loadEvents()},0)}const vs=['month',...Object.keys(VIEWS).filter(k=>cfg.views.includes(k)),'todo'];$('#seg').innerHTML=vs.map(k=>`<button data-v="${k}" aria-pressed="${k===view}">${k==='month'?'月':k==='todo'?'ToDo':VIEWS[k].t}</button>`).join('');['#prev','#next','#tdy'].forEach(x=>{const b=$(x);if(b)b.style.visibility=view==='todo'?'hidden':''})}
@@ -863,7 +871,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.19-c';
+const APPV='2026.12.19-d';
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
