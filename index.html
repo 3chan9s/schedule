@@ -702,7 +702,7 @@ function openEd(e,ds){editing=e||null;form=e?{...e}:{title:'',date:ds||sel,endDa
  const inst=!!(e&&e.rec);$('#fR').disabled=false;form.r0='';
  if(inst){const id=e.rec,cal=e.cal;form.r0='?';api('/calendars/'+E(cal)+'/events/'+E(id)).then(p=>{if(editing!==e)return;const m=/FREQ=(\w+)/.exec((p.recurrence||[]).find(x=>x.startsWith('RRULE'))||'');form.r0=m?m[1]:'';if(!form.rTouched)$('#fR').value=form.r0}).catch(()=>{})}
 $('#fRh').hidden=!inst;$('#fCh').hidden=!inst;$('#edDg').hidden=!e;$('#lp').hidden=true;drawEd();$('#ed').classList.add('on')}
-function drawEd(){$('#fXg').hidden=!!editing;$('#fX').setAttribute('aria-checked',!!form.xOn);$('#fXb').hidden=!form.xOn;$('#fXn').textContent=form.xT?form.xT.title:'選んでください';if(!editing)$('#edT').textContent=form.xOn?'予定の変更':'予定の追加';$('#fA').setAttribute('aria-checked',!!form.allDay);$('#bS').hidden=$('#bE').hidden=!!form.allDay;syncDt();const lock=false,cl=lab(form.cal);
+function drawEd(){$('#fXg').hidden=true;form.xOn=false;$('#fX').setAttribute('aria-checked',!!form.xOn);$('#fXb').hidden=!form.xOn;$('#fXn').textContent=form.xT?form.xT.title:'選んでください';if(!editing)$('#edT').textContent=form.xOn?'予定の変更':'予定の追加';$('#fA').setAttribute('aria-checked',!!form.allDay);$('#bS').hidden=$('#bE').hidden=!!form.allDay;syncDt();const lock=false,cl=lab(form.cal);
  $('#fCn').textContent=cl.name;$('#fCd').style.background=cl.color;document.querySelector('#ed .card').style.setProperty('--theme',cl.color);
  $('#fCb').disabled=lock;$('#fCb').querySelector('.ch').style.visibility=lock?'hidden':'';
  $('#fC').innerHTML=labels.map(l=>`<button class="srow" data-c="${esc(l.id)}"><span class="sl"><span class="dot" style="background:${esc(l.color)}"></span>${esc(l.name)}</span>${l.id===form.cal?'<span class="ck">✓</span>':'<span class="ck"></span>'}</button>`).join('')}
@@ -871,7 +871,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.27-c';
+const APPV='2026.12.27-d';
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
