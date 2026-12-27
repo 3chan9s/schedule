@@ -114,6 +114,7 @@ html,body{touch-action:manipulation}input,textarea,select{font-size:max(16px,1em
 .mh button:disabled{opacity:.4}
 .ptw{position:relative;display:flex;align-items:center}.ptw input{flex:1;min-width:0;padding-right:32px!important}.ptx{position:absolute;right:0;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--mute) 45%,transparent);color:#fff;font-size:15px;line-height:22px;text-align:center;padding:0}.ptw input:placeholder-shown+.ptx{display:none}.row.ptw .ptx{right:16px}
 .prth{position:relative;flex:none;padding:0;border-radius:10px;overflow:hidden}.prth img{display:block}.prcr{position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:50%;background:#0008;color:#fff;display:grid;place-items:center}.prcr svg{width:15px;height:15px}.prcut{position:absolute;left:6px;top:6px;font-size:10px;font-weight:600;background:var(--theme);color:#fff;border-radius:8px;padding:2px 6px}.pfrow{display:flex;flex-wrap:wrap;gap:8px;padding:2px 16px 4px}.pfc{height:32px;padding:0 14px;border-radius:16px;background:var(--paper);border:1.5px solid var(--line);font-size:14px;font-weight:600;color:var(--ink)}.pfc[aria-pressed=true]{background:var(--theme);border-color:var(--theme);color:#fff}.pfc.pfe{border-style:dashed;color:var(--theme)}
+.pfnr{display:flex;align-items:center;gap:8px}.pfnr input{flex:1;min-width:0;text-align:left}.pfh{flex:none;width:36px;height:36px;margin-right:-6px;display:grid;place-items:center;color:var(--mute);touch-action:none;cursor:grab}.pfh svg{width:22px;height:22px}.pfcard.drag{position:relative;z-index:3;box-shadow:0 6px 20px #0003;opacity:.95}.pfcard textarea{resize:none!important;overflow:hidden}
 .pfcard{margin:14px 0 0;background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.pfcard textarea{min-height:60px}.pfdel{display:block;width:100%;padding:10px;color:#e5484d;font-size:14px;font-weight:600;border-top:1px solid var(--line)}
 .prtip{margin:2px 16px 0;font-size:12px;color:var(--mute)}
 .crop{position:fixed;inset:0;z-index:28;background:#000;display:flex;flex-direction:column}.crop[hidden]{display:none}.crop .mh{background:#000}.crstage{flex:1;position:relative;overflow:hidden;touch-action:none}.crstage img{position:absolute;user-select:none;-webkit-user-select:none;pointer-events:none}
@@ -871,7 +872,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.27-d';
+const APPV='2026.12.27-e';
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
@@ -886,8 +887,8 @@ $('#pfile').onchange=()=>{const fs=[...$('#pfile').files];if(!fs.length)return;i
 const prHist=()=>{const a=ls.get('prHints',null);if(Array.isArray(a))return a;const l=ls.get('prHint','');return l?[l]:[]};
 function showPrep(){$('#pr').classList.add('on');$('#prOk').textContent='追加';$('#prOk').disabled=true;const hs=prHist();
  $('#prBody').innerHTML=`<div class="prthumbs">${prFiles.map((f,i)=>`<button class="prth" data-crop="${i}" aria-label="${i+1}枚目を切り取る"><img src="${URL.createObjectURL(f)}" alt="">${prOrig[i]?'<span class="prcut">切り取り済み</span>':''}<span class="prcr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></svg></span></button>`).join('')}</div><p class="prtip">写真を押すと、読み取る範囲を切り取れます。</p>
- <div class="gh">補足（なくてもOK）</div><div class="grp"><div class="row prhrow"><textarea id="prHintT" rows="4" placeholder="例：バイトのラベルにして／「みた」の行だけ読み取って／時刻はすべて午後">${esc(prHint)}</textarea>${hs.length?`<button class="prhb" id="prHb" aria-label="補足の履歴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>履歴</span></button>`:''}</div></div>
  <div class="gh">いつもの補足（押して選ぶ・保存されます）</div><div class="pfrow" id="pfRow">${pfChips()}</div>
+ <div class="gh">補足（なくてもOK）</div><div class="grp"><div class="row prhrow"><textarea id="prHintT" rows="4" placeholder="例：バイトのラベルにして／「みた」の行だけ読み取って／時刻はすべて午後">${esc(prHint)}</textarea>${hs.length?`<button class="prhb" id="prHb" aria-label="補足の履歴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>履歴</span></button>`:''}</div></div>
  <div class="grp" style="margin-top:18px"><button class="srow center" id="prGo" style="font-weight:600">読み取る</button></div>`}
 const prStart=()=>{document.activeElement?.blur?.();setTimeout(unscroll,450);prHint=($('#prHintT')?.value||'').trim();if(prHint){ls.set('prHint',prHint);ls.set('prHints',[prHint,...prHist().filter(x=>x!==prHint)].slice(0,5))}prAppend=false;prItems=[];readPhotos(prFiles)};
 async function readPhotos(fs){if(!prAppend)prRaw=[];$('#prOk').textContent='追加';const keep=prAppend?prItems:[];prAppend=false;
@@ -922,7 +923,8 @@ function pfChips(){const a=pfList();return a.map(p=>`<button class="pfc" data-pf
 let pfDraft=[],pfOrig='';function pfOpen(){pfDraft=JSON.parse(JSON.stringify(pfList()));if(!pfDraft.length)pfDraft.push({id:'p'+Date.now(),name:'',text:'',on:true});pfOrig=JSON.stringify(pfDraft);drawPfp();$('#pfp').hidden=false}
 function pfClean(){return pfDraft.filter(p=>String(p.name).trim()||String(p.text).trim())}
 function pfClose(){$('#pfp').hidden=true;const r=$('#pfRow');if(r)r.innerHTML=pfChips()}
-function drawPfp(){const a=pfDraft;$('#pfpL').innerHTML=a.map(p=>`<div class="pfcard" data-pid="${esc(p.id)}"><div class="row"><span class="rl">名前</span><input class="rin" data-pk="name" value="${esc(p.name)}" placeholder="例：バイト"></div><div class="row"><textarea data-pk="text" rows="3" placeholder="例：バイトのラベルにして。6:00〜13:30なら「6-13:30」というタイトルにして">${esc(p.text)}</textarea></div><button class="pfdel" data-pfdel="${esc(p.id)}">この補足を削除</button></div>`).join('')||'<p class="hint ih" style="margin:16px">まだありません。下の「＋ 補足を追加」から作れます。</p>'}
+function pfFit(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+function drawPfp(){const a=pfDraft;setTimeout(()=>document.querySelectorAll('#pfpL textarea').forEach(pfFit));$('#pfpL').innerHTML=a.map(p=>`<div class="pfcard" data-pid="${esc(p.id)}"><div class="row pfnr"><input type="text" data-pk="name" value="${esc(p.name)}" placeholder="タイトル" autocomplete="off" aria-label="タイトル"><button type="button" class="pfh" data-pfh="1" aria-label="並べ替え"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 12h16M4 16h16"/></svg></button></div><div class="row"><textarea data-pk="text" rows="3" placeholder="例：バイトのラベルにして。6:00〜13:30なら「6-13:30」というタイトルにして">${esc(p.text)}</textarea></div><button class="pfdel" data-pfdel="${esc(p.id)}">この補足を削除</button></div>`).join('')||'<p class="hint ih" style="margin:16px">まだありません。下の「＋ 補足を追加」から作れます。</p>'}
 function photoPrompt(){const t=new Date(),fx=pfList().filter(p=>p.on&&String(p.text).trim()).map(p=>String(p.text).trim()).join('\n');return (fx?`【いつも守ってほしいこと】\n${fx}\n\n`:'')+(prHint?`【使う人からの補足（ほかの指示より優先して従ってください）】\n${prHint}\n\n`:'')+`この画像（シフト表・時間割・予定表・メモなど）から予定をすべて取り出してください。今日は${ymd(t)}です。年が書かれていない日付は、今日に近い未来の日付として解釈してください。
 各予定について:
 - date: YYYY-MM-DD
@@ -996,7 +998,14 @@ $('#crOk').onclick=()=>{const im=$('#crImg'),c=document.createElement('canvas'),
 $('#pfpS').onclick=()=>{ls.set('prPresets',pfClean());pfClose();toast('保存しました')};
 $('#pfpB').onclick=async()=>{if(JSON.stringify(pfDraft)!==pfOrig&&!await ask('保存しないで戻ると、変更は消えて前回のままになります。','戻る','保存していません'))return;pfClose()};
 $('#pfAdd').onclick=()=>{pfDraft.push({id:'p'+Date.now(),name:'',text:'',on:true});drawPfp();const c=$('#pfpL').lastElementChild;c&&c.querySelector('input')?.focus()};
-$('#pfpL').addEventListener('input',e=>{const c=e.target.closest('[data-pid]'),k=e.target.dataset.pk;if(!c||!k)return;const p=pfDraft.find(x=>x.id===c.dataset.pid);if(p)p[k]=e.target.value});
+$('#pfpL').addEventListener('input',e=>{const c=e.target.closest('[data-pid]'),k=e.target.dataset.pk;if(!c||!k)return;const p=pfDraft.find(x=>x.id===c.dataset.pid);if(p)p[k]=e.target.value;if(e.target.tagName==='TEXTAREA')pfFit(e.target)});
+$('#pfpL').addEventListener('pointerdown',e=>{const hd=e.target.closest('[data-pfh]');if(!hd)return;e.preventDefault();const card=hd.closest('.pfcard'),box=$('#pfpL');card.classList.add('drag');hd.setPointerCapture(e.pointerId);
+ const mv=ev=>{const y=ev.clientY,pv=card.previousElementSibling,nx=card.nextElementSibling;
+  if(pv&&pv.classList.contains('pfcard')){const r=pv.getBoundingClientRect();if(y<r.top+r.height/2){box.insertBefore(card,pv);return}}
+  if(nx&&nx.classList.contains('pfcard')){const r=nx.getBoundingClientRect();if(y>r.top+r.height/2)box.insertBefore(nx,card)}};
+ const up=()=>{hd.removeEventListener('pointermove',mv);hd.removeEventListener('pointerup',up);hd.removeEventListener('pointercancel',up);card.classList.remove('drag');
+  const ord=[...box.querySelectorAll('.pfcard')].map(c=>c.dataset.pid);pfDraft.sort((a,b)=>ord.indexOf(a.id)-ord.indexOf(b.id))};
+ hd.addEventListener('pointermove',mv);hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up)});
 $('#pfpL').addEventListener('click',async e=>{const d=e.target.closest('[data-pfdel]');if(!d)return;const p=pfDraft.find(x=>x.id===d.dataset.pfdel);if(!p)return;pfDraft=pfDraft.filter(x=>x!==p);drawPfp()});
 $('#pxpB').onclick=()=>$('#pxp').hidden=true;$('#phpB').onclick=()=>$('#php').hidden=true;
 $('#phpL').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b)return;const t=$('#prHintT');if(t)t.value=prHist()[+b.dataset.ph]||'';$('#php').hidden=true});
