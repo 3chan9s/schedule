@@ -20,7 +20,7 @@ const CLIENT_ID = '53742825271-ph85eggk7irq8gb1td9bvbtvsh93lkf7.apps.googleuserc
 :root{color-scheme:light dark;--bg:light-dark(#faf7f5,#17181d);--paper:light-dark(#fffdfb,#1f2027);--ink:light-dark(#2b2b33,#ecebf2);--mute:light-dark(#9a98a3,#7d7b88);--line:light-dark(#e6e1de,#30313a);--dim:light-dark(#f1eeec,#1a1b20);--theme:#8e9ab8;--sun:#e0525e;--sat:#5a6fd6}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{background:var(--theme)}
+html{background:#000}
 html,body{position:fixed;inset:0;height:auto;overflow:hidden;overscroll-behavior:none}.stb,.lpick,.card *{overscroll-behavior-y:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -148,7 +148,7 @@ html,body{touch-action:manipulation}input,textarea,select{font-size:max(16px,1em
 #tp .mpc{max-width:284px}.tpf button{white-space:nowrap}.tpf{display:flex!important;justify-content:space-between;align-items:center;padding:0 10px 0 16px!important}.tpf #tpX{padding:0!important}.tpsp{display:none}#tp .dcol,#tp .dsep{position:relative;left:-5px}#tp .dcol{width:52px}#tp .dsep{padding:0 2px}#tp .dband{left:8px;right:8px}#tp .mpf,#dp .mpf{margin-top:-26px;position:relative;z-index:1;pointer-events:none}#tp .mpf button,#dp .mpf button{pointer-events:auto}#tp .drum,#dp .drum{margin-top:4px}
 .tpv{text-align:center;font-size:23px;font-weight:600;letter-spacing:.04em;padding:2px 0 6px;font-variant-numeric:tabular-nums}.tpl{font-size:12px;color:var(--mute);padding:6px 16px 4px}#tp .mpms{border-bottom:0;padding-bottom:6px}#tp .mpms button{font-variant-numeric:tabular-nums}
 .dtb{border:0;background:var(--dim);color:var(--ink);border-radius:7px;padding:4px 9px;font-size:15px;min-height:32px;font-variant-numeric:tabular-nums}.dtb[hidden]{display:none}.mpf #mpOk{background:var(--theme);color:#fff;border-radius:18px;padding:0 20px}
-.tint{position:fixed;left:0;right:0;bottom:0;height:4px;background:var(--bg);z-index:7;pointer-events:none}.tintT{position:fixed;left:0;right:0;top:0;height:max(env(safe-area-inset-top),4px);background:#000;z-index:25;pointer-events:none}html.web{background:#000}body:has(.lock:not([hidden])) .tintT,body:has(.cover.on) .tintT{display:none}
+.tint{position:fixed;left:0;right:0;bottom:0;height:4px;background:var(--bg);z-index:7;pointer-events:none}.tintT{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#000;z-index:25;pointer-events:none}body:has(.lock:not([hidden])) .tintT,body:has(.cover.on) .tintT{display:none}
 html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var(--kb,0px))}html.web .stb{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var(--kb,0px))}
 #ed.on .card{animation:cardUp .3s cubic-bezier(.2,.8,.2,1)}@keyframes cardUp{from{transform:translateY(100%)}}
 .modal.closing{background:#0000;transition:background .2s}.modal.closing .card{transform:translateY(100%);transition:transform .2s cubic-bezier(.4,0,1,1)}
@@ -871,7 +871,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.27-b';
+const APPV='2026.12.27-c';
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
