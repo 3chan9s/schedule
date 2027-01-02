@@ -760,20 +760,20 @@ const srow=(l,v,a,c=true)=>`<button class="srow" ${a}><span class="sl">${l}</spa
 const pick=(cur,opts,key)=>`<div class="grp">${opts.map(([v,t])=>`<button class="srow" data-set="${key}" data-val="${esc(v)}"><span class="sl">${esc(t)}</span>${String(cur)===String(v)?ck:noCk}</button>`).join('')}</div>`;
 function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.querySelector('#st .mh').style.background='';stEdit=null;$('#stB').textContent=stStack.length>1?'‹ 戻る':'閉じる';$('#stR').textContent='';let t='設定',x='';
  if(pg==='main'){
-  x=`<div class="gh">全体</div><div class="grp">${srow('カレンダー設定','','data-go="cal"')}${srow('テーマカラー',`<span class="sq" style="background:${esc(theme)}"></span>`,'data-go="theme"')}${srow('パスコードロック',cfg.pass?'ON':'OFF','data-go="pass"')}${srow('外観',MODES[cfg.mode],'data-go="mode"')}</div>
+  x=`<div class="gh">全体</div><div class="grp">${srow('ラベル設定','','data-go="cal"')}${srow('テーマカラー',`<span class="sq" style="background:${esc(theme)}"></span>`,'data-go="theme"')}${srow('パスコードロック',cfg.pass?'ON':'OFF','data-go="pass"')}${srow('外観',MODES[cfg.mode],'data-go="mode"')}</div>
   <div class="gh">カレンダー表示</div><div class="grp">${srow('月カレンダー',SCR[cfg.scroll],'data-go="scroll"')}${srow('予定・日付の文字サイズ',cfg.fs+'pt','data-go="fs"')}${srow('カスタムカレンダー',cfg.views.length?Object.keys(VIEWS).filter(k=>cfg.views.includes(k)).map(k=>VIEWS[k].t).join(','):'なし','data-go="views"')}${srow('週の開始日',WKS[cfg.week],'data-go="week"')}</div>
   <div class="gh">予定の作成</div><div class="grp">${srow('予定作成の時間間隔',cfg.step+'分','data-go="step"')}${srow('日時の選択方法',cfg.dpick==='drum'?'ドラムロール':'カレンダー','data-go="dpick"')}</div>
   <div class="gh">ToDo</div><div class="grp">${srow('完了したToDo',cfg.tdKeep==='keep'?'カレンダーに残す':'カレンダーから消す','data-go="tdkeep"')}</div>
   <div class="gh">写真から追加</div><div class="grp">${srow('読み取りに使うAI',(cfg.ai==='claude'?'Claude':'Gemini')+(ls.get(cfg.ai==='claude'?'ckey':'gkey','')?'':'（キー未設定）'),'data-go="ai"')}</div>
   <div class="gh">アカウント</div><div class="grp"><div class="srow"><span class="sl" style="font-size:14px">${esc(primary?primary.id:'')}</span></div><button class="srow red" id="logout">ログアウト</button></div><div class="gh" style="text-align:center">バージョン ${APPV}</div>`}
- else if(pg==='cal'){t='カレンダー設定';$('#stR').textContent=calEdit?'完了':'編集';
+ else if(pg==='cal'){t='ラベル設定';$('#stR').textContent=calEdit?'完了':'編集';
   x=`<div class="gh">${calEdit?'名前を押すと編集、右の≡を長押しして並べ替え':'押すと表示・非表示を切り替えます'}</div><div class="grp" id="calList">${labels.map((l,i)=>calEdit?
    `<div class="srow" data-idx="${i}"><button class="minus${l.main?' off':''}" data-del="${i}" aria-label="${esc(l.name)}を削除">−</button><button class="sl" data-le="${i}" style="text-align:left"><span class="dot" style="background:${esc(l.color)}"></span>${esc(l.name)}<span style="margin-left:auto" class="ch">›</span></button><span class="handle" aria-label="並べ替え">≡</span></div>`:
    `<button class="srow" data-lv="${esc(l.id)}"><span class="sl"><span class="dot" style="background:${esc(l.color)}"></span>${esc(l.name)}</span>${hidden.includes(l.id)?noCk:ck}</button>`).join('')}<div class="srow"><span class="sl"><span class="dot" style="background:var(--sun)"></span>日本の祝日</span><span class="sv">日付の色だけ変更</span></div></div>
-  <div class="grp"><button class="srow center" data-go="newcal">カレンダー作成</button></div>`}
- else if(pg==='newcal'||pg.startsWith('lab:')){const i=pg.startsWith('lab:')?+pg.slice(4):-1,l=i>=0?labels[i]:null;t=l?'編集':'カレンダー作成';
+  <div class="grp"><button class="srow center" data-go="newcal">ラベルを作成</button></div>`}
+ else if(pg==='newcal'||pg.startsWith('lab:')){const i=pg.startsWith('lab:')?+pg.slice(4):-1,l=i>=0?labels[i]:null;t=l?'編集':'ラベルを作成';
   const col=stDraftColor||(l?l.color:NPAL[labels.filter(x=>!x.main).length%NPAL.length][1]),named=NPAL.some(([,c])=>c.toLowerCase()===String(col).toLowerCase());
-  x=`<div class="grp" style="margin-top:20px"><div class="srow"><input type="text" id="lbN" value="${esc(l?l.name:'')}" placeholder="カレンダーの名前" ${l&&l.main?'disabled':''} autocomplete="off"></div></div>
+  x=`<div class="grp" style="margin-top:20px"><div class="srow"><input type="text" id="lbN" value="${esc(l?l.name:'')}" placeholder="ラベルの名前" ${l&&l.main?'disabled':''} autocomplete="off"></div></div>
   <div class="grp" style="margin-top:20px">${NPAL.map(([n,c])=>`<button class="srow" data-pc="${c}"><span class="sl"><span class="cdot" style="background:${c}"></span>${n}</span>${c.toLowerCase()===String(col).toLowerCase()?ck:noCk}</button>`).join('')}<label class="srow" style="cursor:pointer"><span class="sl"><span class="cdot" style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)"></span>カスタム</span>${named?noCk:ck}<input type="color" id="lbC" value="${esc(String(col).length===7?col:'#888888')}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none"></label></div>
   ${l&&l.main?'<div class="gh">Googleのメインカレンダーなので、名前の変更と削除はできません。</div>':''}`;
   $('#stB').textContent='キャンセル';$('#stR').textContent='保存';stEdit={i,color:col};document.querySelector('#st .mh').style.background=col}
@@ -812,7 +812,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
  if(d.le!==undefined){stStack.push('lab:'+d.le);drawSt();return}
  if(d.vw){const k=d.vw;if(cfg.views.includes(k))cfg.views=cfg.views.filter(x=>x!==k);else{if(cfg.views.length>=3){toast('3つまで選べます');return}cfg.views=[...cfg.views,k]}saveCfg();drawSt();render();return}
  if(d.lv){const was=hidden.includes(d.lv),nm=(labels.find(l=>l.id===d.lv)||{}).name;hidden=was?hidden.filter(x=>x!==d.lv):[...hidden,d.lv];ls.set('hidden',hidden);drawSt();render();toast(`「${nm}」の予定を${was?'表示':'非表示に'}しました`);return}
- if(d.del!==undefined){const l=labels[+d.del];if(!l||l.main)return;if(!await ask(`「${l.name}」を削除すると、このカレンダーの予定もすべて削除されます。`,'','カレンダーの削除'))return;
+ if(d.del!==undefined){const l=labels[+d.del];if(!l||l.main)return;if(!await ask(`「${l.name}」を削除すると、このラベルの予定もすべて削除されます。`,'','ラベルの削除'))return;
   try{await api('/calendars/'+E(l.id),{method:'DELETE'});await loadLabels();drawSt();loaded='';await loadEvents(true);toast('削除しました')}catch(e){if(e.message!=='auth')toast('削除できませんでした')}return}
  if(d.pc){const n=$('#lbN').value;stDraftColor=d.pc;drawSt();$('#lbN').value=n;return}
  if(d.set){const v=d.val;if(d.set==='theme'){theme=v;ls.set('theme',theme)}else{cfg[d.set]=['fs','week','step'].includes(d.set)?+v:v;saveCfg()}if(d.set==='week'){loaded=''}if(d.set==='tdKeep')evs=evs.filter(e=>!e.isTask).concat(taskEvs());drawSt();render();if(d.set==='week')loadEvents();return}
@@ -821,7 +821,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
  if(t.id==='ckDel'){ls.set('ckey','');toast('キーを削除しました');drawSt();return}
  if(t.id==='gkDel'){ls.set('gkey','');ls.set('gmodel','');toast('キーを削除しました');drawSt();return}
  if(t.id==='logout'){try{tok&&fetch('https://oauth2.googleapis.com/revoke?token='+E(tok.t),{method:'POST',mode:'no-cors'})}catch(e){}tok=null;ls.set('tok',null);ls.set('was',0);ls.set('hint','');ls.set('cLab',null);ls.set('cEv',null);ls.set('cTd',null);evs=[];labels=[];$('#st').classList.remove('on');cover('login','ログアウトしました。');render();return}
- if(t.id==='lbDel'){const l=labels[stEdit.i];if(!await ask(`「${l.name}」を削除すると、このカレンダーの予定もすべて削除されます。`,'','カレンダーの削除'))return;
+ if(t.id==='lbDel'){const l=labels[stEdit.i];if(!await ask(`「${l.name}」を削除すると、このラベルの予定もすべて削除されます。`,'','ラベルの削除'))return;
   try{await api('/calendars/'+E(l.id),{method:'DELETE'});await loadLabels();stStack.pop();drawSt();loaded='';await loadEvents(true);toast('削除しました')}catch(e){if(e.message!=='auth')toast('削除できませんでした')}return}
  if(t.id==='passTg'){if(cfg.pass){cfg.pass='';saveCfg();drawSt();toast('パスコードロックをオフにしました')}else openLock('set');return}
  if(t.id==='passCh'){openLock('set');return}
@@ -881,7 +881,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2027.01.03-b';
+const APPV='2027.01.03-c';
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
