@@ -200,7 +200,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
 .ios .del{padding:12px;font-size:14.5px}
 
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-.modal.full{align-items:stretch}
+.modal.full{align-items:stretch}#st.sub{align-items:flex-end;background:transparent}#st.sub .fullc{border-radius:18px 18px 0 0;max-width:560px}#st.sub .mh.top{padding:6px 8px}#st.sub .mh.top>*{line-height:36px;height:36px}
 .card.fullc{max-width:none;height:100%;border-radius:0;display:flex;flex-direction:column;padding:0!important;overflow:hidden!important}.fullc>.mh{flex:none}.fullc>.stb{min-height:0;overflow-x:hidden;overscroll-behavior:contain}
 .mh.top{padding-top:calc(env(safe-area-inset-top) + 24px);padding-bottom:6px}
 .stb{flex:1;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom) + 30px + var(--kb,0px))}
@@ -790,9 +790,10 @@ function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.que
  else if(pg==='step'){t='予定作成の時間間隔';x='<div class="gh">時刻を選ぶときの「分」の刻み</div>'+pick(cfg.step,[1,5,10,15,30].map(n=>[n,n+'分']),'step')}
  else if(pg==='tdkeep'){t='完了したToDo';x='<div class="gh">完了したToDoをカレンダーに</div>'+pick(cfg.tdKeep,[['hide','消す'],['keep','残す（✓を付けて枠線で表示）']],'tdKeep')}
  else if(pg==='dpick'){t='日時の選択方法';x='<div class="gh">日付の選択方法</div>'+pick(cfg.dpick,[['drum','ドラムロール'],['cal','カレンダー']],'dpick')+'<div class="gh">開始時刻を変更した時の動作</div>'+pick(cfg.endMove,[['keep','終了時刻は変更しない'],['shift','開始時刻にあわせて終了時刻も変更する']],'endMove')}
- $('#stT').textContent=t;b.innerHTML=x;b.scrollTop=0}
+ $('#stT').textContent=t;b.innerHTML=x;b.scrollTop=0;if($('#st').classList.contains('sub')&&stStack.length===1&&pg==='cal')$('#stB').textContent='‹ 戻る'}
 let stEdit=null,stDraftColor='',calEdit=false,stFromEd=false;
-const stClose=()=>{$('#st').classList.remove('on');if(stFromEd){stFromEd=false;if($('#ed').classList.contains('on'))drawEd()}};
+const stSub=()=>{const ec=document.querySelector('#ed .card'),r=ec.getBoundingClientRect(),st=$('#st'),c=st.querySelector('.card');st.classList.add('sub');st.classList.remove('full');c.style.height=r.height+'px';c.style.setProperty('--theme',getComputedStyle(ec).getPropertyValue('--theme'))};
+const stClose=()=>{const st=$('#st');st.classList.remove('on');if(st.classList.contains('sub')){st.classList.remove('sub');st.classList.add('full');const c=st.querySelector('.card');c.style.height='';c.style.removeProperty('--theme')}if(stFromEd){stFromEd=false;if($('#ed').classList.contains('on'))drawEd()}};
 
 $('#stBody').addEventListener('input',e=>{if(e.target.id==='lbC'){stDraftColor=e.target.value;if(stEdit)stEdit.color=stDraftColor;document.querySelector('#st .mh').style.background=stDraftColor}});
 $('#stBody').addEventListener('change',e=>{if(e.target.id==='lbC'){const n=$('#lbN').value;stDraftColor=e.target.value;drawSt();$('#lbN').value=n}});
@@ -880,7 +881,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2027.01.03-a';
+const APPV='2027.01.03-b';
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
@@ -1099,8 +1100,8 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
  if(d.c){form.cal=d.c;drawEd();$('#lp').hidden=true;return}
    });
 $('#fCb').onclick=()=>{$('#lp').hidden=false;$('#lp').scrollTop=0};
-$('#lpE').onclick=()=>{stFromEd=true;calEdit=true;stStack=['cal'];drawSt();$('#st').classList.add('on')};
-$('#lpN').onclick=()=>{stFromEd='new';stDraftColor='';stStack=['newcal'];drawSt();$('#st').classList.add('on')};$('#lpB').onclick=()=>{$('#lp').hidden=true};
+$('#lpE').onclick=()=>{stFromEd=true;calEdit=true;stStack=['cal'];stSub();drawSt();$('#st').classList.add('on')};
+$('#lpN').onclick=()=>{stFromEd='new';stDraftColor='';stStack=['newcal'];stSub();drawSt();$('#st').classList.add('on')};$('#lpB').onclick=()=>{$('#lp').hidden=true};
 $('#fA').onclick=()=>{form.allDay=!form.allDay;drawEd()};$('#fD').addEventListener('change',()=>{if(($('#fD2').value||'')<$('#fD').value)$('#fD2').value=$('#fD').value});
 $('#edX').onclick=()=>{if(!saving)slideDown($('#ed'))};$('#edS').onclick=saveEd;$('#edD').onclick=delEd;
 $('#gear').onclick=()=>{stStack=['main'];drawSt();$('#st').classList.add('on')};
