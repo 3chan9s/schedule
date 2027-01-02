@@ -114,6 +114,7 @@ html,body{touch-action:manipulation}input,textarea,select{font-size:max(16px,1em
 .mh button:disabled{opacity:.4}
 .ptw{position:relative;display:flex;align-items:center}.ptw input{flex:1;min-width:0;padding-right:32px!important}.ptx{position:absolute;right:0;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--mute) 45%,transparent);color:#fff;padding:0;display:grid;place-items:center}.ptx svg{width:12px;height:12px;display:block}.ptw input:placeholder-shown+.ptx{display:none}.row.ptw .ptx{right:16px}
 .prth{position:relative;flex:none;padding:0;border-radius:10px;overflow:hidden}.prth img{display:block}.prcr{position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:50%;background:#0008;color:#fff;display:grid;place-items:center}.prcr svg{width:15px;height:15px}.prcut{position:absolute;left:6px;top:6px;font-size:10px;font-weight:600;background:var(--theme);color:#fff;border-radius:8px;padding:2px 6px}.pfrow{display:flex;flex-wrap:wrap;gap:8px;padding:2px 16px 4px}.pfc{height:32px;padding:0 14px;border-radius:16px;background:var(--paper);border:1.5px solid var(--line);font-size:14px;font-weight:600;color:var(--ink)}.pfc[aria-pressed=true]{background:var(--theme);border-color:var(--theme);color:#fff}.pfc.pfe{border-style:dashed;color:var(--theme)}
+.lb.dn{opacity:.45}.lb.dn .mt{text-decoration:line-through}
 .pfnr{display:flex;align-items:center;gap:8px}.pfnr input{flex:1;min-width:0;text-align:left}.pfh{flex:none;width:36px;height:36px;margin-right:-6px;display:grid;place-items:center;color:var(--mute);touch-action:none;cursor:grab}.pfh svg{width:22px;height:22px}.pfcard.drag{position:relative;z-index:3;box-shadow:0 6px 20px #0003;opacity:.95}.pfcard textarea{resize:none!important;overflow:hidden}
 .pfl{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:8px}.pfr{position:relative;overflow:hidden;border-bottom:1px solid var(--line);transition:height .22s ease,opacity .22s}.pfr:last-child{border-bottom:0}.pfr.gone{opacity:0}.pfx{position:absolute;top:0;right:0;bottom:0;width:100%;display:flex;align-items:center;justify-content:flex-end;padding-right:22px;background:#e5484d;color:#fff;font-weight:700;font-size:15px}.pfm{position:relative;display:flex;align-items:center;gap:6px;padding:10px 8px 10px 18px;background:var(--paper);touch-action:pan-y}.pfr.drag{z-index:3;box-shadow:0 6px 20px #0003}.pfb{flex:1;min-width:0;text-align:left;padding:0}.pfb b{display:block;font-weight:600;font-size:16px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfb small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.4;color:var(--mute);margin-top:2px}#pfe textarea{width:100%;resize:none;overflow:hidden;min-height:96px;padding:10px 0;font-size:16px;line-height:1.5}#pfe input{width:100%}.lpick.pfin{animation:pfin .24s cubic-bezier(.25,.8,.25,1)}.lpick.pfout{animation:pfout .2s ease-in forwards}@keyframes pfin{from{transform:translateX(100%)}to{transform:none}}@keyframes pfout{to{transform:translateX(100%)}}@media(prefers-reduced-motion:reduce){.lpick.pfin,.lpick.pfout{animation:none}}
 .pfcard{margin:14px 0 0;background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.pfcard textarea{min-height:60px}.pfdel{display:block;width:100%;padding:10px;color:#e5484d;font-size:14px;font-weight:600;border-top:1px solid var(--line)}
@@ -457,7 +458,7 @@ const TSCOPE='https://www.googleapis.com/auth/tasks';
 const TAPI='https://tasks.googleapis.com/tasks/v1';
 
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem('koyomi.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('koyomi.'+k,JSON.stringify(v))}catch(e){}}};
-let tok=ls.get('tok',null),labels=[],primary=null,evs=[],hol={},loaded='',view='month',sel=ymd(new Date()),editing=null,form={},theme=ls.get('theme',THM[0]),cfg={mode:'auto',scroll:'h',fs:10,week:0,pass:'',views:['7d','day'],ai:'gemini',step:5,dpick:'cal',endMove:'keep',...ls.get('cfg',{})},hidden=ls.get('hidden',[]),stStack=['main'],lockMode='',lockBuf='',lockFirst='';
+let tok=ls.get('tok',null),labels=[],primary=null,evs=[],hol={},loaded='',view='month',sel=ymd(new Date()),editing=null,form={},theme=ls.get('theme',THM[0]),cfg={mode:'auto',scroll:'h',fs:10,week:0,pass:'',views:['7d','day'],ai:'gemini',step:5,dpick:'cal',endMove:'keep',tdKeep:'hide',...ls.get('cfg',{})},hidden=ls.get('hidden',[]),stStack=['main'],lockMode='',lockBuf='',lockFirst='';
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 
 // ---------- Google API ----------
@@ -551,9 +552,9 @@ const tdSplit=n=>{n=String(n||'');let start='',lb='',m;
  let col='';for(;;){if((m=/\n?色：([^\n]+?)\s*$/.exec(n))){col=col||m[1];n=n.slice(0,m.index);continue}if((m=/\n?開始：(\d{4}-\d{2}-\d{2})\s*$/.exec(n))){start=start||m[1];n=n.slice(0,m.index);continue}if((m=/\n?ラベル：([^\n]+?)\s*$/.exec(n))){lb=lb||m[1];n=n.slice(0,m.index);continue}break}
  const ce=col&&(NPAL.find(x=>x[0]===col)||[])[1]||(/^#[0-9a-f]{6}$/i.test(col)?col:'');return{memo:n,start,lab:lb,color:ce}};
 const tdJoin=(memo,start,lb,col)=>{const cn=col?((NPAL.find(x=>x[1].toLowerCase()===String(col).toLowerCase())||[])[0]||col):'';const ex=[start?'開始：'+start:'',lb?'ラベル：'+lb:'',cn?'色：'+cn:''].filter(Boolean).join('\n'),m=(memo||'').replace(/\s+$/,'');return m+(ex?(m?'\n':'')+ex:'')};
-const taskEvs=()=>{if(!labels.length)return[];const out=[];for(const t of td.tasks){if(t.status==='completed'||String(t.id).startsWith('tmp'))continue;const due=tdDue(t);if(!due)continue;const sp=tdSplit(t.notes),m=tdMap()[t.id]||{};
+const taskEvs=()=>{if(!labels.length)return[];const out=[];for(const t of td.tasks){const dn=t.status==='completed';if((dn&&cfg.tdKeep!=='keep')||String(t.id).startsWith('tmp'))continue;const due=tdDue(t);if(!due)continue;const sp=tdSplit(t.notes),m=tdMap()[t.id]||{};
  const s=sp.start&&sp.start<due?sp.start:due,days=[];let d=s;while(d<=due&&days.length<62){days.push(d);d=addD(d,1)}const cal=tdLab(t)||labels[0].id;
- out.push({isTask:1,color:sp.color||m.color||'',task:t.id,endDate:due,id:'task:'+t.id,cal,title:'〆 '+(t.title||'（タイトルなし）'),memo:sp.memo,allDay:true,date:s,days,start:'',end:'',rec:'',created:'',ord:null})}return out};
+ out.push({isTask:1,color:sp.color||m.color||'',task:t.id,endDate:due,id:'task:'+t.id,cal,done:dn?1:0,title:(dn?'✓ ':'〆 ')+(t.title||'（タイトルなし）'),memo:sp.memo,allDay:true,date:s,days,start:'',end:'',rec:'',created:'',ord:null})}return out};
 const refreshTaskEvs=()=>{evs=evs.filter(e=>!e.isTask).concat(taskEvs());render()};
 let tdCleaning=false;async function tdCleanup(){if(tdCleaning||ls.get('tdMig','')==='2')return;tdCleaning=true;
  try{for(const l of labels){let pt='';do{const j=await api('/calendars/'+E(l.id)+'/events'+q({q:'〆',maxResults:250,...(pt?{pageToken:pt}:{})}));
@@ -653,9 +654,9 @@ const lab=id=>labels.find(l=>l.id===id)||{name:'',color:'#9a98a3'};
 const dayEv=ds=>evs.filter(e=>e.days.includes(ds)&&!hidden.includes(e.cal)).sort((x,y)=>((x.ord??1e9)-(y.ord??1e9))||(x.allDay===y.allDay?0:x.allDay?-1:1)||(x.allDay?0:x.start.localeCompare(y.start))||(labels.indexOf(lab(x.cal))-labels.indexOf(lab(y.cal)))||x.created.localeCompare(y.created));
 const cls=d=>{const ds=ymd(d);return' d'+d.getDay()+(hol[ds]?' hol':'')+(ds===ymd(new Date())?' td':'')};
 const ecol=e=>e.color||lab(e.cal).color;
-function chip(e,full){const c=ecol(e);return`<span class="lb${e.allDay?'':' tm'}" style="background:${esc(c)};--lc:${esc(c)}">${esc((!e.allDay&&full?e.start+' ':'')+e.title)}</span>`}
+function chip(e,full){const c=ecol(e);return`<span class="lb${e.allDay?'':' tm'}${e.done?' dn':''}" style="background:${esc(c)};--lc:${esc(c)}">${esc((!e.allDay&&full?e.start+' ':'')+e.title)}</span>`}
 function seg(e,ds,ci,wds){const c=ecol(e),st=e.days[0]===ds,en=e.days[e.days.length-1]===ds,show=st||ci===0;let n=0;for(let k=ci;k<wds.length&&e.days.includes(wds[k]);k++)n++;
- return`<span class="lb mb${st?' s':''}${en?' e':''}${show?' hd':''}${e.allDay?'':' tm'}" style="background:${esc(c)};--lc:${esc(c)};--n:${n}">${show?`<span class="mt">${esc(e.title)}</span>`:'&nbsp;'}</span>`}
+ return`<span class="lb mb${st?' s':''}${en?' e':''}${show?' hd':''}${e.allDay?'':' tm'}${e.done?' dn':''}" style="background:${esc(c)};--lc:${esc(c)};--n:${n}">${show?`<span class="mt">${esc(e.title)}</span>`:'&nbsp;'}</span>`}
 function render(){
  document.documentElement.style.setProperty('--theme',theme);document.body.style.setProperty('--theme',theme);setSB();
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -762,6 +763,7 @@ function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.que
   x=`<div class="gh">全体</div><div class="grp">${srow('カレンダー設定','','data-go="cal"')}${srow('テーマカラー',`<span class="sq" style="background:${esc(theme)}"></span>`,'data-go="theme"')}${srow('パスコードロック',cfg.pass?'ON':'OFF','data-go="pass"')}${srow('外観',MODES[cfg.mode],'data-go="mode"')}</div>
   <div class="gh">カレンダー表示</div><div class="grp">${srow('月カレンダー',SCR[cfg.scroll],'data-go="scroll"')}${srow('予定・日付の文字サイズ',cfg.fs+'pt','data-go="fs"')}${srow('カスタムカレンダー',cfg.views.length?Object.keys(VIEWS).filter(k=>cfg.views.includes(k)).map(k=>VIEWS[k].t).join(','):'なし','data-go="views"')}${srow('週の開始日',WKS[cfg.week],'data-go="week"')}</div>
   <div class="gh">予定の作成</div><div class="grp">${srow('予定作成の時間間隔',cfg.step+'分','data-go="step"')}${srow('日時の選択方法',cfg.dpick==='drum'?'ドラムロール':'カレンダー','data-go="dpick"')}</div>
+  <div class="gh">ToDo</div><div class="grp">${srow('完了したToDo',cfg.tdKeep==='keep'?'カレンダーに残す':'カレンダーから消す','data-go="tdkeep"')}</div>
   <div class="gh">写真から追加</div><div class="grp">${srow('読み取りに使うAI',(cfg.ai==='claude'?'Claude':'Gemini')+(ls.get(cfg.ai==='claude'?'ckey':'gkey','')?'':'（キー未設定）'),'data-go="ai"')}</div>
   <div class="gh">アカウント</div><div class="grp"><div class="srow"><span class="sl" style="font-size:14px">${esc(primary?primary.id:'')}</span></div><button class="srow red" id="logout">ログアウト</button></div><div class="gh" style="text-align:center">バージョン ${APPV}</div>`}
  else if(pg==='cal'){t='カレンダー設定';$('#stR').textContent=calEdit?'完了':'編集';
@@ -786,6 +788,7 @@ function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.que
  else if(pg==='views'){t='カスタムカレンダー';x=`<div class="gh">月の隣に表示するものを選べます（3つまで）</div><div class="grp">${Object.entries(VIEWS).map(([k,v])=>`<button class="srow" data-vw="${k}"><span class="sl">${v.name}</span>${cfg.views.includes(k)?ck:noCk}</button>`).join('')}</div>`}
  else if(pg==='week'){t='週の開始日';x=pick(cfg.week,[[0,'日曜日'],[1,'月曜日']],'week')}
  else if(pg==='step'){t='予定作成の時間間隔';x='<div class="gh">時刻を選ぶときの「分」の刻み</div>'+pick(cfg.step,[1,5,10,15,30].map(n=>[n,n+'分']),'step')}
+ else if(pg==='tdkeep'){t='完了したToDo';x='<div class="gh">完了したToDoをカレンダーに</div>'+pick(cfg.tdKeep,[['hide','消す'],['keep','残す（✓を付けて薄く表示）']],'tdKeep')}
  else if(pg==='dpick'){t='日時の選択方法';x='<div class="gh">日付の選択方法</div>'+pick(cfg.dpick,[['drum','ドラムロール'],['cal','カレンダー']],'dpick')+'<div class="gh">開始時刻を変更した時の動作</div>'+pick(cfg.endMove,[['keep','終了時刻は変更しない'],['shift','開始時刻にあわせて終了時刻も変更する']],'endMove')}
  $('#stT').textContent=t;b.innerHTML=x;b.scrollTop=0}
 let stEdit=null,stDraftColor='',calEdit=false;
@@ -808,7 +811,7 @@ $('#stBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
  if(d.del!==undefined){const l=labels[+d.del];if(!l||l.main)return;if(!await ask(`「${l.name}」を削除すると、このカレンダーの予定もすべて削除されます。`,'','カレンダーの削除'))return;
   try{await api('/calendars/'+E(l.id),{method:'DELETE'});await loadLabels();drawSt();loaded='';await loadEvents(true);toast('削除しました')}catch(e){if(e.message!=='auth')toast('削除できませんでした')}return}
  if(d.pc){const n=$('#lbN').value;stDraftColor=d.pc;drawSt();$('#lbN').value=n;return}
- if(d.set){const v=d.val;if(d.set==='theme'){theme=v;ls.set('theme',theme)}else{cfg[d.set]=['fs','week','step'].includes(d.set)?+v:v;saveCfg()}if(d.set==='week'){loaded=''}drawSt();render();if(d.set==='week')loadEvents();return}
+ if(d.set){const v=d.val;if(d.set==='theme'){theme=v;ls.set('theme',theme)}else{cfg[d.set]=['fs','week','step'].includes(d.set)?+v:v;saveCfg()}if(d.set==='week'){loaded=''}if(d.set==='tdKeep')evs=evs.filter(e=>!e.isTask).concat(taskEvs());drawSt();render();if(d.set==='week')loadEvents();return}
  if(t.id==='gkSave'){const v=$('#gkIn').value.trim();ls.set('gkey',v);ls.set('gmodel','');toast(v?'保存しました':'キーを削除しました');stStack.pop();drawSt();return}
  if(t.id==='ckSave'){const v=$('#ckIn').value.trim();ls.set('ckey',v);toast(v?'保存しました':'キーを削除しました');stStack.pop();drawSt();return}
  if(t.id==='ckDel'){ls.set('ckey','');toast('キーを削除しました');drawSt();return}
@@ -874,7 +877,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2026.12.27-g';
+const APPV='2027.01.02-a';
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
