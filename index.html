@@ -324,7 +324,7 @@ html.web .card.ios{padding-bottom:calc(env(safe-area-inset-bottom) + 110px + var
  <div class="card ios">
   <div class="mh"><button id="edX">キャンセル</button><span id="edT">予定の追加</span><button id="edS">保存</button></div>
   <div class="lpick" id="xp" hidden><div class="mh"><button id="xpB">‹ 戻る</button><span>変更する予定</span><span></span></div><p class="hint ih" style="margin:14px 16px 0">前後1週間の予定から選べます。</p><div id="xpL"></div></div>
-  <div class="lpick" id="lp" hidden><div class="mh"><button id="lpB">‹ 戻る</button><span>ラベル</span><span></span></div><div class="grp" id="fC" style="margin-top:20px"></div></div>
+  <div class="lpick" id="lp" hidden><div class="mh"><button id="lpB">‹ 戻る</button><span>ラベル</span><button id="lpE">編集</button></div><div class="grp" id="fC" style="margin-top:20px"></div><div class="grp"><button class="srow center" id="lpN" type="button">＋ ラベルを作成</button></div></div>
   <div class="grp">
    <div class="row ptw"><input type="text" id="fT" placeholder="タイトル" autocomplete="off" aria-label="タイトル"><button type="button" class="ptx" id="fTx" aria-label="タイトルを消す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
    <button class="row" id="fCb" style="width:100%;text-align:left"><span class="rl">ラベル</span><span class="rv"><span class="dot" id="fCd"></span><span id="fCn"></span><span class="ch" style="font-size:18px;margin-left:2px">›</span></span></button>
@@ -791,14 +791,16 @@ function drawSt(){const pg=stStack[stStack.length-1],b=$('#stBody');document.que
  else if(pg==='tdkeep'){t='完了したToDo';x='<div class="gh">完了したToDoをカレンダーに</div>'+pick(cfg.tdKeep,[['hide','消す'],['keep','残す（✓を付けて薄く表示）']],'tdKeep')}
  else if(pg==='dpick'){t='日時の選択方法';x='<div class="gh">日付の選択方法</div>'+pick(cfg.dpick,[['drum','ドラムロール'],['cal','カレンダー']],'dpick')+'<div class="gh">開始時刻を変更した時の動作</div>'+pick(cfg.endMove,[['keep','終了時刻は変更しない'],['shift','開始時刻にあわせて終了時刻も変更する']],'endMove')}
  $('#stT').textContent=t;b.innerHTML=x;b.scrollTop=0}
-let stEdit=null,stDraftColor='',calEdit=false;
+let stEdit=null,stDraftColor='',calEdit=false,stFromEd=false;
+const stClose=()=>{$('#st').classList.remove('on');if(stFromEd){stFromEd=false;if($('#ed').classList.contains('on'))drawEd()}};
 $('#stBody').addEventListener('click',e=>{const lb=e.target.closest('label.srow');if(lb){e.preventDefault();lb.querySelector('input').click()}});
 $('#stBody').addEventListener('input',e=>{if(e.target.id==='lbC'){const n=$('#lbN').value;stDraftColor=e.target.value;drawSt();$('#lbN').value=n}});
-$('#stB').onclick=()=>{if(stStack.length>1){stStack.pop();stDraftColor='';drawSt()}else $('#st').classList.remove('on')};
+$('#stB').onclick=()=>{if(stStack.length>1){stStack.pop();stDraftColor='';drawSt()}else stClose()};
 $('#stR').onclick=async()=>{const pg=stStack[stStack.length-1];if(pg==='cal'){calEdit=!calEdit;drawSt();return}if(!stEdit)return;const name=($('#lbN')?.value||'').trim(),i=stEdit.i,l=i>=0?labels[i]:null;
  if(!l&&!name){$('#lbN').focus();toast('名前を入れてください');return}
  $('#stR').disabled=true;
- try{if(!l){const n=labels.filter(x=>!x.main).length;await createLabel(name,stEdit.color,n+1);toast('「'+name+'」を作成しました')}
+ try{if(!l){const n=labels.filter(x=>!x.main).length;const nid=await createLabel(name,stEdit.color,n+1);toast('「'+name+'」を作成しました');
+   if(stFromEd==='new'){await loadLabels();form.cal=nid;stDraftColor='';$('#stR').disabled=false;stClose();$('#lp').hidden=true;loaded='';loadEvents(true);return}}
   else{if(!l.main&&name&&name!==l.name)await api('/calendars/'+E(l.id),{method:'PATCH',body:JSON.stringify({summary:name})});if(String(stEdit.color).toLowerCase()!==String(l.color).toLowerCase())await setColor(l.id,stEdit.color);toast('保存しました')}
   await loadLabels();stStack.pop();stDraftColor='';drawSt();loaded='';loadEvents(true)}
  catch(e){if(e.message!=='auth')toast('保存できませんでした')}
@@ -877,7 +879,7 @@ $('#items').addEventListener('click',async e=>{const it=e.target.closest('.it');
 })();
 
 // ---------- add events from a photo (Gemini) ----------
-const APPV='2027.01.02-a';
+const APPV='2027.01.02-b';
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('web');
@@ -1095,7 +1097,9 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
  if(d.v){view=d.v;if(view==='7d')sel=ymd(new Date());if(view==='month'){const x=pd(sel);cur=new Date(x.getFullYear(),x.getMonth(),1)}else if($('#sheet').classList.contains('on'))closeSheet();render();loadEvents();$('#main').scrollTop=0;return}
  if(d.c){form.cal=d.c;drawEd();$('#lp').hidden=true;return}
    });
-$('#fCb').onclick=()=>{$('#lp').hidden=false;$('#lp').scrollTop=0};$('#lpB').onclick=()=>{$('#lp').hidden=true};
+$('#fCb').onclick=()=>{$('#lp').hidden=false;$('#lp').scrollTop=0};
+$('#lpE').onclick=()=>{stFromEd=true;calEdit=true;stStack=['cal'];drawSt();$('#st').classList.add('on')};
+$('#lpN').onclick=()=>{stFromEd='new';stDraftColor='';stStack=['newcal'];drawSt();$('#st').classList.add('on')};$('#lpB').onclick=()=>{$('#lp').hidden=true};
 $('#fA').onclick=()=>{form.allDay=!form.allDay;drawEd()};$('#fD').addEventListener('change',()=>{if(($('#fD2').value||'')<$('#fD').value)$('#fD2').value=$('#fD').value});
 $('#edX').onclick=()=>{if(!saving)slideDown($('#ed'))};$('#edS').onclick=saveEd;$('#edD').onclick=delEd;
 $('#gear').onclick=()=>{stStack=['main'];drawSt();$('#st').classList.add('on')};
